@@ -18,6 +18,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 COPY drizzle ./drizzle
+COPY certs ./certs
 
 USER node
 CMD ["node", "dist/api/index.js"]
