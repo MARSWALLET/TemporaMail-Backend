@@ -184,7 +184,7 @@ describe('Phase B6: Account-Owned Inboxes, Custom Names & Dual-Store SMTP Routin
       close() {},
     };
 
-    const config = loadEnv({ NODE_ENV: 'test', ALLOWED_DOMAINS: 'temporamail.app' });
+    const config = loadEnv({ NODE_ENV: 'test', ALLOWED_DOMAINS: 'temporamail.site' });
     const logger = createLogger('acct-inbox-test', 'silent', 'test');
     const app = await createApiApp({
       config,
@@ -239,7 +239,7 @@ describe('Phase B6: Account-Owned Inboxes, Custom Names & Dual-Store SMTP Routin
     });
     expect(custom1.statusCode).toBe(201);
     const custom1Body = custom1.json() as { id: string; address: string };
-    expect(custom1Body.address).toBe('my-inbox@temporamail.app');
+    expect(custom1Body.address).toBe('my-inbox@temporamail.site');
 
     // 2nd custom name on free plan rejected (limit = 1)
     const custom2 = await app.inject({
@@ -333,7 +333,7 @@ describe('Phase B6: Account-Owned Inboxes, Custom Names & Dual-Store SMTP Routin
       },
       close() {},
     };
-    const config = loadEnv({ NODE_ENV: 'test', ALLOWED_DOMAINS: 'temporamail.app' });
+    const config = loadEnv({ NODE_ENV: 'test', ALLOWED_DOMAINS: 'temporamail.site' });
     const logger = createLogger('acct-smtp-test', 'silent', 'test');
 
     const app = await createApiApp({

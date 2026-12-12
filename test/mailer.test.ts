@@ -27,14 +27,14 @@ describe('Phase B1: Transactional email templates & outbound SMTP mailer', () =>
 
   it('renders all core account & security templates', () => {
     const verify = renderEmailTemplate('verify_email', {
-      verifyUrl: 'https://temporamail.app/verify?token=secret123',
+      verifyUrl: 'https://temporamail.site/verify?token=secret123',
       expiresHours: 24,
     });
     expect(verify.subject).toContain('Verify');
-    expect(verify.text).toContain('https://temporamail.app/verify?token=secret123');
+    expect(verify.text).toContain('https://temporamail.site/verify?token=secret123');
 
     const reset = renderEmailTemplate('reset_password', {
-      resetUrl: 'https://temporamail.app/reset-password?token=reset456',
+      resetUrl: 'https://temporamail.site/reset-password?token=reset456',
       expiresMinutes: 60,
     });
     expect(reset.subject).toContain('Reset');
@@ -57,7 +57,7 @@ describe('Phase B1: Transactional email templates & outbound SMTP mailer', () =>
   it('dispatches email via configured transporter with separate sending domain', async () => {
     const config = loadEnv({
       NODE_ENV: 'test',
-      SMTP_OUTBOUND_FROM: 'TemporaMail <noreply@account.temporamail.app>',
+      SMTP_OUTBOUND_FROM: 'TemporaMail <noreply@account.temporamail.site>',
     });
 
     const transporter = nodemailer.createTransport({ jsonTransport: true });
@@ -65,7 +65,7 @@ describe('Phase B1: Transactional email templates & outbound SMTP mailer', () =>
 
     const mailer = createMailer({ config, logger, transporter });
     const res = await mailer.sendEmail('alice@example.com', 'verify_email', {
-      verifyUrl: 'https://temporamail.app/verify?token=tok_abc',
+      verifyUrl: 'https://temporamail.site/verify?token=tok_abc',
       expiresHours: 24,
     });
 
@@ -73,7 +73,7 @@ describe('Phase B1: Transactional email templates & outbound SMTP mailer', () =>
     expect(sendSpy).toHaveBeenCalledTimes(1);
     expect(sendSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        from: 'TemporaMail <noreply@account.temporamail.app>',
+        from: 'TemporaMail <noreply@account.temporamail.site>',
         to: 'alice@example.com',
         subject: 'Verify your TemporaMail email address',
       }),

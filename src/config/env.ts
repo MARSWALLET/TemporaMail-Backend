@@ -4,11 +4,11 @@ import { z } from 'zod';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  PRIMARY_DOMAIN: z.string().trim().min(1).default('temporamail.app'),
-  MAIL_HOSTNAME: z.string().trim().min(1).default('mail.temporamail.app'),
+  PRIMARY_DOMAIN: z.string().trim().min(1).default('temporamail.site'),
+  MAIL_HOSTNAME: z.string().trim().min(1).default('mail.temporamail.site'),
   ALLOWED_DOMAINS: z
     .string()
-    .default('temporamail.app')
+    .default('temporamail.site')
     .transform((value) =>
       value
         .split(',')
@@ -73,7 +73,7 @@ const envSchema = z.object({
   SMTP_OUTBOUND_FROM: z
     .string()
     .trim()
-    .default('TemporaMail <noreply@account.temporamail.app>'),
+    .default('TemporaMail <noreply@account.temporamail.site>'),
   GOOGLE_CLIENT_ID: z.string().trim().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(''),
   GOOGLE_REDIRECT_URI: z.string().trim().optional().default(''),

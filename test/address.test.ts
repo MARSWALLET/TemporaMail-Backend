@@ -43,11 +43,11 @@ describe('address generator and token utilities', () => {
   });
 
   it('formats and extracts domains consistently', () => {
-    const addr = formatEmailAddress('AbCd234567', 'TemporaMail.APP');
-    expect(addr).toBe('abcd234567@temporamail.app');
-    expect(extractDomain(addr)).toBe('temporamail.app');
+    const addr = formatEmailAddress('AbCd234567', 'TemporaMail.SITE');
+    expect(addr).toBe('abcd234567@temporamail.site');
+    expect(extractDomain(addr)).toBe('temporamail.site');
     expect(extractDomain('invalid-address')).toBeNull();
-    expect(extractDomain('@temporamail.app')).toBeNull();
+    expect(extractDomain('@temporamail.site')).toBeNull();
     expect(extractDomain('local@')).toBeNull();
   });
 

@@ -187,7 +187,7 @@ describe('Phase B4: Google OAuth (PKCE + ID token + linking rules)', () => {
 
     const config = loadEnv({
       NODE_ENV: 'test',
-      APP_BASE_URL: 'https://temporamail.app',
+      APP_BASE_URL: 'https://temporamail.site',
       GOOGLE_CLIENT_ID: 'google-client-123',
       GOOGLE_CLIENT_SECRET: 'google-secret-456',
     });
@@ -228,7 +228,7 @@ describe('Phase B4: Google OAuth (PKCE + ID token + linking rules)', () => {
       url: `/api/v1/auth/google/callback?code=auth-code-1&state=${encodeURIComponent(state)}`,
     });
     expect(cbRes.statusCode).toBe(302);
-    expect(cbRes.headers.location).toBe('https://temporamail.app/dashboard');
+    expect(cbRes.headers.location).toBe('https://temporamail.site/dashboard');
     const cookie = extractCookieHeader(cbRes.headers['set-cookie']);
     expect(cookie).toContain('tm_session=');
     expect(oauthByKey.has('google:google-sub-1')).toBe(true);

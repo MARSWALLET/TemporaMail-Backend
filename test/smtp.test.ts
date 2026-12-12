@@ -95,9 +95,9 @@ async function startServer(
 ): Promise<{ server: SMTPServer; port: number }> {
   const config = loadEnv({
     NODE_ENV: 'test',
-    PRIMARY_DOMAIN: 'temporamail.app',
-    MAIL_HOSTNAME: 'mail.temporamail.app',
-    ALLOWED_DOMAINS: 'temporamail.app,alt.temporamail.app',
+    PRIMARY_DOMAIN: 'temporamail.site',
+    MAIL_HOSTNAME: 'mail.temporamail.site',
+    ALLOWED_DOMAINS: 'temporamail.site,alt.temporamail.site',
     MAX_MESSAGE_BYTES: '4096',
     SMTP_MAX_CONNECTIONS_PER_IP: '2',
     SMTP_MAX_RECIPIENTS: '5',
@@ -151,7 +151,7 @@ describe('Step 1: SMTP receiver', () => {
     openServers.push(server);
 
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });
@@ -160,7 +160,7 @@ describe('Step 1: SMTP receiver', () => {
     try {
       const greeting = await client.readResponse();
       expect(greeting).toContain('220');
-      expect(greeting).toContain('mail.temporamail.app');
+      expect(greeting).toContain('mail.temporamail.site');
 
       const ehlo = await client.command('EHLO sender.example.com');
       expect(ehlo).toContain('250');
@@ -203,7 +203,7 @@ describe('Step 1: SMTP receiver', () => {
     openServers.push(server);
 
     const expiredInbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });
@@ -216,7 +216,7 @@ describe('Step 1: SMTP receiver', () => {
       await client.command('EHLO sender.example.com');
       await client.command('MAIL FROM:<alice@example.com>');
 
-      const unknownRes = await client.command('RCPT TO:<nonexistent@temporamail.app>');
+      const unknownRes = await client.command('RCPT TO:<nonexistent@temporamail.site>');
       expect(unknownRes).toContain('550');
       expect(unknownRes).toContain('Mailbox does not exist');
 
@@ -243,7 +243,7 @@ describe('Step 1: SMTP receiver', () => {
     const addresses: string[] = [];
     for (let i = 0; i < 6; i += 1) {
       const inbox = await createInbox(redis, {
-        domain: 'temporamail.app',
+        domain: 'temporamail.site',
         ttlSeconds: 600,
         ip: '127.0.0.1',
       });
@@ -295,7 +295,7 @@ describe('Step 1: SMTP receiver', () => {
     openServers.push(server);
 
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });

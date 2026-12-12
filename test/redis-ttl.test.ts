@@ -18,12 +18,12 @@ describe('Redis inbox storage and setInboxTTL', () => {
   it('creates and retrieves an inbox with hashed ownerToken', async () => {
     const redis = createMockRedis();
     const created = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '203.0.113.10',
     });
 
-    expect(created.address.endsWith('@temporamail.app')).toBe(true);
+    expect(created.address.endsWith('@temporamail.site')).toBe(true);
     expect(await inboxExists(redis, created.address)).toBe(true);
 
     const record = await getInbox(redis, created.address);
@@ -35,7 +35,7 @@ describe('Redis inbox storage and setInboxTTL', () => {
   it('extends TTL across inbox, msgs list, messages, and attachments together', async () => {
     const redis = createMockRedis();
     const created = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 120,
       ip: '203.0.113.10',
     });
@@ -77,14 +77,14 @@ describe('Redis inbox storage and setInboxTTL', () => {
 
   it('returns updated=false when extending a nonexistent inbox', async () => {
     const redis = createMockRedis();
-    const result = await setInboxTTL(redis, 'missing@temporamail.app', 600);
+    const result = await setInboxTTL(redis, 'missing@temporamail.site', 600);
     expect(result.updated).toBe(false);
   });
 
   it('deletes inbox along with all messages and attachments', async () => {
     const redis = createMockRedis();
     const created = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 300,
       ip: '203.0.113.10',
     });

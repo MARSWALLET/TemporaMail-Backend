@@ -1,10 +1,10 @@
-api.temporamail.app {
+api.temporamail.site {
     reverse_proxy api:5000 {
         flush_interval -1
     }
 }
 
-admin.temporamail.app {
+admin.temporamail.site {
     header X-Robots-Tag "noindex, nofollow"
     reverse_proxy /admin/api/* api:5000
 }

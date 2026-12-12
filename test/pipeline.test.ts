@@ -113,7 +113,7 @@ describe('Step 2: Full message pipeline and Redis storage', () => {
     const logger = createLogger('pipeline-test', 'silent', 'test');
 
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });
@@ -200,7 +200,7 @@ describe('Step 2: Full message pipeline and Redis storage', () => {
     const logger = createLogger('pipeline-test', 'silent', 'test');
 
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });
@@ -238,7 +238,7 @@ describe('Step 2: Full message pipeline and Redis storage', () => {
     const logger = createLogger('pipeline-test', 'silent', 'test');
 
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });

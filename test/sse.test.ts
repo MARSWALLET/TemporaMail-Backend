@@ -61,7 +61,7 @@ describe('Step 4: Live Stream (SSE)', () => {
     const { app } = await startSseApp();
     const res = await app.inject({
       method: 'GET',
-      url: '/api/v1/inbox/missing@temporamail.app/stream',
+      url: '/api/v1/inbox/missing@temporamail.site/stream',
     });
     expect(res.statusCode).toBe(404);
     expect(res.json().error.code).toBe('INBOX_NOT_FOUND');
@@ -70,7 +70,7 @@ describe('Step 4: Live Stream (SSE)', () => {
   it('delivers message summary event over SSE when mail arrives and cleans up on disconnect', async () => {
     const { redis, config, logger, eventHub, baseUrl } = await startSseApp(5000);
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });
@@ -142,7 +142,7 @@ describe('Step 4: Live Stream (SSE)', () => {
   it('sends periodic heartbeat comments', async () => {
     const { redis, baseUrl } = await startSseApp(60);
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });
@@ -175,7 +175,7 @@ describe('Step 4: Live Stream (SSE)', () => {
   it('sends event: expired and closes when the inbox expires', async () => {
     const { redis, eventHub, baseUrl } = await startSseApp(5000);
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 1,
       ip: '127.0.0.1',
     });

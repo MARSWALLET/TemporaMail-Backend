@@ -164,7 +164,7 @@ describe('Step 5: Protection Layer', () => {
         raw: Buffer.from('Subject: Hi\r\n\r\nBody'),
         ip: '198.51.100.5',
         mailFrom: 's@example.com',
-        rcptTo: ['u@temporamail.app'],
+        rcptTo: ['u@temporamail.site'],
       };
 
       const high = await checkRspamd(
@@ -291,7 +291,7 @@ describe('Step 5: Protection Layer', () => {
         raw: Buffer.from('Subject: Hi\r\n\r\nBody'),
         remoteAddress: '198.51.100.1',
         mailFrom: 'x@blocked.test',
-        rcptTo: ['u@temporamail.app'],
+        rcptTo: ['u@temporamail.site'],
         subject: 'Hi',
         text: 'Body',
       });
@@ -302,7 +302,7 @@ describe('Step 5: Protection Layer', () => {
         raw: Buffer.from('Subject: Hi\r\n\r\nBody'),
         remoteAddress: '198.51.100.1',
         mailFrom: 'x@allowed.test',
-        rcptTo: ['u@temporamail.app'],
+        rcptTo: ['u@temporamail.site'],
         subject: 'Hi',
         text: 'Body',
       });

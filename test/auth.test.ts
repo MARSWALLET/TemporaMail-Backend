@@ -179,8 +179,8 @@ describe('Phase B3: Email + Password Auth & Redis Sessions', () => {
 
     const config = loadEnv({
       NODE_ENV: 'test',
-      ALLOWED_DOMAINS: 'temporamail.app,alt.temporamail.app',
-      APP_BASE_URL: 'https://temporamail.app',
+      ALLOWED_DOMAINS: 'temporamail.site,alt.temporamail.site',
+      APP_BASE_URL: 'https://temporamail.site',
     });
     const logger = createLogger('auth-test', 'silent', 'test');
     const app = await createApiApp({
@@ -212,7 +212,7 @@ describe('Phase B3: Email + Password Auth & Redis Sessions', () => {
     const ownTemp = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/signup',
-      payload: { email: 'user@temporamail.app', password: 'correct horse battery staple' },
+      payload: { email: 'user@temporamail.site', password: 'correct horse battery staple' },
     });
     expect(ownTemp.statusCode).toBe(400);
     expect(ownTemp.json().error.code).toBe('DISPOSABLE_EMAIL_NOT_ALLOWED');

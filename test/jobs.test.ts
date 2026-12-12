@@ -20,7 +20,7 @@ describe('Step 8: Maintenance jobs', () => {
 
   it('removes orphaned inbox:*:msgs, msg:*, and att:* keys when parent inbox is gone', async () => {
     const redis = createMockRedis();
-    const orphanAddr = 'gone@temporamail.app';
+    const orphanAddr = 'gone@temporamail.site';
     const msgId = 'orphan-msg-1';
 
     await redis.lpush(redisKeys.inboxMsgs(orphanAddr), msgId);
@@ -40,7 +40,7 @@ describe('Step 8: Maintenance jobs', () => {
   it('repairs missing TTLs on child keys to match active parent inbox TTL', async () => {
     const redis = createMockRedis();
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 300,
       ip: '127.0.0.1',
     });
@@ -70,12 +70,12 @@ describe('Step 8: Maintenance jobs', () => {
   it('checks domain MX records and mail hostname DNS resolution', async () => {
     const report = await runDomainHealthCheck(
       {
-        mailHostname: 'mail.temporamail.app',
-        domains: ['temporamail.app', 'misconfigured.app'],
-        resolveHost: async (host) => (host === 'mail.temporamail.app' ? ['203.0.113.10'] : []),
+        mailHostname: 'mail.temporamail.site',
+        domains: ['temporamail.site', 'misconfigured.app'],
+        resolveHost: async (host) => (host === 'mail.temporamail.site' ? ['203.0.113.10'] : []),
         resolveMx: async (domain) =>
-          domain === 'temporamail.app'
-            ? [{ exchange: 'mail.temporamail.app', priority: 10 }]
+          domain === 'temporamail.site'
+            ? [{ exchange: 'mail.temporamail.site', priority: 10 }]
             : [{ exchange: 'other.mail.host', priority: 10 }],
       },
       logger,
@@ -83,7 +83,7 @@ describe('Step 8: Maintenance jobs', () => {
 
     expect(report.mailHostnameResolved).toBe(true);
     expect(report.domains).toEqual([
-      { domain: 'temporamail.app', mxValid: true, mxRecords: ['mail.temporamail.app'] },
+      { domain: 'temporamail.site', mxValid: true, mxRecords: ['mail.temporamail.site'] },
       { domain: 'misconfigured.app', mxValid: false, mxRecords: ['other.mail.host'] },
     ]);
     expect(report.tlsCertDaysRemaining).toBeNull();

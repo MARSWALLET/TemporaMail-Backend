@@ -10,7 +10,7 @@ describe('Step 6: LiveSettingsStore', () => {
   it('falls back to env defaults when no DB loader is provided', async () => {
     const envConfig = loadEnv({
       NODE_ENV: 'test',
-      ALLOWED_DOMAINS: 'temporamail.app,alt.temporamail.app',
+      ALLOWED_DOMAINS: 'temporamail.site,alt.temporamail.site',
       DEFAULT_TTL_MINUTES: '10',
       MAX_TTL_MINUTES: '60',
       RSPAMD_REJECT_SCORE: '15',
@@ -19,7 +19,7 @@ describe('Step 6: LiveSettingsStore', () => {
 
     const store = new LiveSettingsStore({ envConfig, logger });
     expect(await store.refresh()).toBe(false);
-    expect(store.getAllowedDomains()).toEqual(['temporamail.app', 'alt.temporamail.app']);
+    expect(store.getAllowedDomains()).toEqual(['temporamail.site', 'alt.temporamail.site']);
     expect(store.getSnapshot()).toMatchObject({
       defaultTtlMinutes: 10,
       maxTtlMinutes: 60,
@@ -31,7 +31,7 @@ describe('Step 6: LiveSettingsStore', () => {
   it('refreshes domains, settings, and BlocklistStore from loader without redeploying', async () => {
     const envConfig = loadEnv({
       NODE_ENV: 'test',
-      ALLOWED_DOMAINS: 'temporamail.app',
+      ALLOWED_DOMAINS: 'temporamail.site',
       DEFAULT_TTL_MINUTES: '10',
       MAX_TTL_MINUTES: '60',
     });
@@ -42,7 +42,7 @@ describe('Step 6: LiveSettingsStore', () => {
       logger,
       blocklist,
       loader: async () => ({
-        activeDomains: ['temporamail.app', 'fresh.temporamail.app'],
+        activeDomains: ['temporamail.site', 'fresh.temporamail.site'],
         blocklistEntries: [
           { type: 'domain', value: 'spammer.example', reason: 'abuse' },
         ],
@@ -60,7 +60,7 @@ describe('Step 6: LiveSettingsStore', () => {
 
     const refreshed = await store.refresh();
     expect(refreshed).toBe(true);
-    expect(store.getAllowedDomains()).toEqual(['temporamail.app', 'fresh.temporamail.app']);
+    expect(store.getAllowedDomains()).toEqual(['temporamail.site', 'fresh.temporamail.site']);
     expect(store.getSnapshot()).toMatchObject({
       defaultTtlMinutes: 20,
       maxTtlMinutes: 90,
@@ -81,7 +81,7 @@ describe('Step 6: LiveSettingsStore', () => {
   });
 
   it('preserves last known good snapshot when DB refresh throws', async () => {
-    const envConfig = loadEnv({ NODE_ENV: 'test', ALLOWED_DOMAINS: 'temporamail.app' });
+    const envConfig = loadEnv({ NODE_ENV: 'test', ALLOWED_DOMAINS: 'temporamail.site' });
     let shouldFail = false;
 
     const store = new LiveSettingsStore({
@@ -92,7 +92,7 @@ describe('Step 6: LiveSettingsStore', () => {
           throw new Error('PG connection reset');
         }
         return {
-          activeDomains: ['custom.temporamail.app'],
+          activeDomains: ['custom.temporamail.site'],
           blocklistEntries: [],
           settingsMap: new Map<string, unknown>([['rspamd_reject_score', 11]]),
         };
@@ -100,12 +100,12 @@ describe('Step 6: LiveSettingsStore', () => {
     });
 
     expect(await store.refresh()).toBe(true);
-    expect(store.getAllowedDomains()).toEqual(['custom.temporamail.app']);
+    expect(store.getAllowedDomains()).toEqual(['custom.temporamail.site']);
 
     shouldFail = true;
     expect(await store.refresh()).toBe(false);
     // Last known snapshot is retained
-    expect(store.getAllowedDomains()).toEqual(['custom.temporamail.app']);
+    expect(store.getAllowedDomains()).toEqual(['custom.temporamail.site']);
     expect(store.getSnapshot().rspamdRejectScore).toBe(11);
   });
 });

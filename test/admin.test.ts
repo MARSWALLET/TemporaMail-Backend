@@ -30,7 +30,7 @@ function createInMemoryAdminStore(): {
   const abuseRows: AbuseReportRow[] = [
     {
       id: 10,
-      address: 'bad@temporamail.app',
+      address: 'bad@temporamail.site',
       messageId: 'msg-1',
       reason: 'phishing',
       reporterIp: '203.0.113.5',
@@ -44,7 +44,7 @@ function createInMemoryAdminStore(): {
       time: new Date(),
       ip: '198.51.100.1',
       from: 'a@example.com',
-      to: 'u@temporamail.app',
+      to: 'u@temporamail.site',
       result: 'accepted',
       reason: '',
       spamScore: 0.5,
@@ -54,7 +54,7 @@ function createInMemoryAdminStore(): {
       time: new Date(),
       ip: '198.51.100.9',
       from: 'spam@bad.test',
-      to: 'u@temporamail.app',
+      to: 'u@temporamail.site',
       result: 'rejected',
       reason: 'dnsbl:zen.spamhaus.org',
       spamScore: 0,
@@ -240,8 +240,8 @@ describe('Step 7: Admin API (/api/v1/admin)', () => {
 
   it('returns stats including live Redis active inbox count', async () => {
     const { app, redis } = await buildAdminApp();
-    await createInbox(redis, { domain: 'temporamail.app', ttlSeconds: 600, ip: '127.0.0.1' });
-    await createInbox(redis, { domain: 'temporamail.app', ttlSeconds: 600, ip: '127.0.0.1' });
+    await createInbox(redis, { domain: 'temporamail.site', ttlSeconds: 600, ip: '127.0.0.1' });
+    await createInbox(redis, { domain: 'temporamail.site', ttlSeconds: 600, ip: '127.0.0.1' });
 
     const res = await app.inject({
       method: 'GET',
@@ -266,7 +266,7 @@ describe('Step 7: Admin API (/api/v1/admin)', () => {
       method: 'POST',
       url: '/api/v1/admin/domains',
       headers,
-      payload: { name: 'new.temporamail.app', notes: 'Secondary domain' },
+      payload: { name: 'new.temporamail.site', notes: 'Secondary domain' },
     });
     expect(addDom.statusCode).toBe(201);
     const domId = (addDom.json() as { id: number }).id;
@@ -320,7 +320,7 @@ describe('Step 7: Admin API (/api/v1/admin)', () => {
 
     // Takedown an active Redis inbox
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });

@@ -69,13 +69,13 @@ describe('Phase B9: Security Hardening', () => {
     const redis = createMockRedis();
     const config = loadEnv({
       NODE_ENV: 'production',
-      PRIMARY_DOMAIN: 'temporamail.app',
+      PRIMARY_DOMAIN: 'temporamail.site',
       TOTP_ENCRYPTION_KEY: 'a'.repeat(64),
     });
 
     expect(config.corsOrigins).toEqual([
-      'https://temporamail.app',
-      'https://admin.temporamail.app',
+      'https://temporamail.site',
+      'https://admin.temporamail.site',
     ]);
 
     const logger = createLogger('cors-test', 'silent', 'test');
@@ -85,19 +85,19 @@ describe('Phase B9: Security Hardening', () => {
     const allowedMain = await app.inject({
       method: 'GET',
       url: '/api/v1/domains',
-      headers: { origin: 'https://temporamail.app' },
+      headers: { origin: 'https://temporamail.site' },
     });
     expect(allowedMain.statusCode).toBe(200);
-    expect(allowedMain.headers['access-control-allow-origin']).toBe('https://temporamail.app');
+    expect(allowedMain.headers['access-control-allow-origin']).toBe('https://temporamail.site');
 
     const allowedAdmin = await app.inject({
       method: 'GET',
       url: '/api/v1/domains',
-      headers: { origin: 'https://admin.temporamail.app' },
+      headers: { origin: 'https://admin.temporamail.site' },
     });
     expect(allowedAdmin.statusCode).toBe(200);
     expect(allowedAdmin.headers['access-control-allow-origin']).toBe(
-      'https://admin.temporamail.app',
+      'https://admin.temporamail.site',
     );
 
     const blocked = await app.inject({

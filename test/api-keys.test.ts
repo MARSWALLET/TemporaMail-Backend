@@ -169,7 +169,7 @@ describe('Phase B7: API Keys (tm_live_, scopes, rate limits, immediate revocatio
 
     const config = loadEnv({
       NODE_ENV: options.nodeEnv ?? 'test',
-      ALLOWED_DOMAINS: 'temporamail.app',
+      ALLOWED_DOMAINS: 'temporamail.site',
       TOTP_ENCRYPTION_KEY: 'a'.repeat(64),
     });
     const logger = createLogger('apikey-test', 'silent', 'test');

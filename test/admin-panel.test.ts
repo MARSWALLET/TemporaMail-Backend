@@ -354,24 +354,24 @@ describe('Phase B8: Real Admin System (/admin/api/v1)', () => {
     const viewerPw = 'viewer strong passphrase';
 
     await adminPanelStore.createAdminUser({
-      email: 'owner@temporamail.app',
+      email: 'owner@temporamail.site',
       passwordHash: await hashPassword(ownerPw),
       role: 'owner',
     });
     await adminPanelStore.createAdminUser({
-      email: 'mod@temporamail.app',
+      email: 'mod@temporamail.site',
       passwordHash: await hashPassword(modPw),
       role: 'moderator',
     });
     await adminPanelStore.createAdminUser({
-      email: 'viewer@temporamail.app',
+      email: 'viewer@temporamail.site',
       passwordHash: await hashPassword(viewerPw),
       role: 'viewer',
     });
 
-    const ownerCookie = await loginAdminWithMandatory2fa(app, 'owner@temporamail.app', ownerPw);
-    const modCookie = await loginAdminWithMandatory2fa(app, 'mod@temporamail.app', modPw);
-    const viewerCookie = await loginAdminWithMandatory2fa(app, 'viewer@temporamail.app', viewerPw);
+    const ownerCookie = await loginAdminWithMandatory2fa(app, 'owner@temporamail.site', ownerPw);
+    const modCookie = await loginAdminWithMandatory2fa(app, 'mod@temporamail.site', modPw);
+    const viewerCookie = await loginAdminWithMandatory2fa(app, 'viewer@temporamail.site', viewerPw);
 
     // 3. Viewer can read dashboard, cannot lookup inboxes or update settings
     expect(
@@ -388,14 +388,14 @@ describe('Phase B8: Real Admin System (/admin/api/v1)', () => {
       method: 'POST',
       url: '/admin/api/v1/inboxes/lookup',
       headers: { cookie: viewerCookie, 'x-requested-with': 'XMLHttpRequest' },
-      payload: { address: 'test@temporamail.app', reason: 'Investigating abuse report #1' },
+      payload: { address: 'test@temporamail.site', reason: 'Investigating abuse report #1' },
     });
     expect(viewerLookup.statusCode).toBe(403);
     expect(viewerLookup.json().error.code).toBe('ADMIN_FORBIDDEN');
 
     // 4. Moderator can lookup inbox (must supply reason -> audit logged), cannot change settings
     const inbox = await createInbox(redis, {
-      domain: 'temporamail.app',
+      domain: 'temporamail.site',
       ttlSeconds: 600,
       ip: '127.0.0.1',
     });

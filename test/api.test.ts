@@ -82,7 +82,7 @@ describe('Step 3: REST API (/api/v1)', () => {
     const redis = createMockRedis();
     const config = loadEnv({
       NODE_ENV: 'test',
-      ALLOWED_DOMAINS: 'temporamail.app,alt.temporamail.app',
+      ALLOWED_DOMAINS: 'temporamail.site,alt.temporamail.site',
       DEFAULT_TTL_MINUTES: '10',
       MAX_TTL_MINUTES: '60',
       INBOX_CREATE_LIMIT_PER_HOUR: '10',
@@ -104,7 +104,7 @@ describe('Step 3: REST API (/api/v1)', () => {
 
     const domains = await app.inject({ method: 'GET', url: '/api/v1/domains' });
     expect(domains.statusCode).toBe(200);
-    expect(domains.json()).toEqual({ domains: ['temporamail.app', 'alt.temporamail.app'] });
+    expect(domains.json()).toEqual({ domains: ['temporamail.site', 'alt.temporamail.site'] });
 
     const missing = await app.inject({ method: 'GET', url: '/api/v1/does-not-exist' });
     expect(missing.statusCode).toBe(404);
@@ -137,7 +137,7 @@ describe('Step 3: REST API (/api/v1)', () => {
     const created = await app.inject({
       method: 'POST',
       url: '/api/v1/inbox',
-      payload: { domain: 'alt.temporamail.app', ttlMinutes: 15 },
+      payload: { domain: 'alt.temporamail.site', ttlMinutes: 15 },
     });
     expect(created.statusCode).toBe(201);
     const createdBody = created.json() as {
@@ -145,7 +145,7 @@ describe('Step 3: REST API (/api/v1)', () => {
       ownerToken: string;
       expiresAt: string;
     };
-    expect(createdBody.address.endsWith('@alt.temporamail.app')).toBe(true);
+    expect(createdBody.address.endsWith('@alt.temporamail.site')).toBe(true);
     expect(createdBody.ownerToken).toMatch(/^[0-9a-f]{64}$/);
 
     // Get status
@@ -220,7 +220,7 @@ describe('Step 3: REST API (/api/v1)', () => {
     const redis = createMockRedis();
     const config = loadEnv({
       NODE_ENV: 'production',
-      ALLOWED_DOMAINS: 'temporamail.app',
+      ALLOWED_DOMAINS: 'temporamail.site',
     });
     const logger = createLogger('api-prod-test', 'silent', 'test');
     const app = await createApiApp({

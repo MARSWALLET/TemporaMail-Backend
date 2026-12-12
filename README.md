@@ -1,4 +1,4 @@
-# TemporaMail Backend (`temporamail.app`)
+# TemporaMail Backend (`temporamail.site`)
 
 Receive-only temporary email backend with optional user accounts, API keys, and a role-based admin system — built with strict TypeScript, Node.js 20+, Fastify, `smtp-server`, Redis, PostgreSQL (`drizzle-orm`), Rspamd, and Caddy.
 
@@ -19,7 +19,7 @@ Receive-only temporary email backend with optional user accounts, API keys, and 
 - **Plans & Account-Owned Inboxes**: Centralized `getEntitlements(user)` backed by `plans`, Postgres-stored `user_inboxes` & `account_messages`, custom names (3–30 chars + `reserved_names`), dual-store SMTP & SSE routing.
 - **API Keys**: `tm_live_` + 32-byte Base62 shown once, SHA-256 hash-only storage, scopes (`inbox:create`, `inbox:read`, `inbox:delete`, `messages:read`), immediate revocation, per-key daily Redis rate limit (`429 Retry-After`), CAPTCHA skip on `POST /inbox`, daily usage tracking.
 - **Real Admin System (`/admin/api/v1/*`)**: Separate `admin_users` table, separate cookie (`__Host-tm_admin_session`) & Redis namespace (`sess:admin:*`, 8h max / 30m idle), mandatory TOTP 2FA, RBAC (`owner`, `admin`, `moderator`, `viewer`), audit-logged inbox lookup with mandatory `reason`, user ban (destroys sessions + revokes API keys), and break-glass CLI.
-- **Hardening**: Pino log redaction for passwords, tokens, API keys, cookies, and TOTP secrets; strict production CORS defaults (`https://temporamail.app`, `https://admin.temporamail.app`).
+- **Hardening**: Pino log redaction for passwords, tokens, API keys, cookies, and TOTP secrets; strict production CORS defaults (`https://temporamail.site`, `https://admin.temporamail.site`).
 
 ## Local Development
 
@@ -39,8 +39,8 @@ npm run dev:api
 npm run dev:smtp
 
 # 5. Break-glass Admin CLI (create owner or reset 2FA)
-npm run admin:cli -- create-owner owner@temporamail.app "strong owner passphrase"
-npm run admin:cli -- reset-2fa owner@temporamail.app
+npm run admin:cli -- create-owner owner@temporamail.site "strong owner passphrase"
+npm run admin:cli -- reset-2fa owner@temporamail.site
 
 # 6. Typecheck, build & test
 npm run typecheck
