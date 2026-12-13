@@ -174,7 +174,7 @@ export async function registerAuthRoutes(
       const body = signupSchema.parse(request.body);
       const email = body.email.toLowerCase();
 
-      if (config.nodeEnv === 'production') {
+      if (config.nodeEnv === 'production' && config.turnstileSecret) {
         if (!body.turnstileToken) {
           throw new ApiError(400, 'CAPTCHA_REQUIRED', 'Turnstile verification token is required');
         }

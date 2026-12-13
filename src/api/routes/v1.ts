@@ -155,7 +155,7 @@ export async function registerV1Routes(
       }
 
       // Spec 5.3: Skip CAPTCHA requirement for key-authenticated POST /inbox
-      if (!apiKeyCtx && config.nodeEnv === 'production') {
+      if (!apiKeyCtx && config.nodeEnv === 'production' && config.turnstileSecret) {
         if (!body.turnstileToken) {
           throw new ApiError(400, 'CAPTCHA_REQUIRED', 'Turnstile verification token is required');
         }
