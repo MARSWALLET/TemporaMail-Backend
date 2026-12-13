@@ -117,9 +117,20 @@ export async function checkDnsbl(
     const query = `${reversed}.${zone}`;
     try {
       const addresses = await withTimeout(resolve4(query), timeoutMs);
-      if (addresses.length > 0) {
+      // Ignore DNSBL informational/error codes (e.g. Spamhaus 127.255.255.254/255 for public resolvers)
+      const listingCodes = addresses.filter(
+        (addr) => addr.startsWith('127.') && !addr.startsWith('127.255.255.'),
+      );
+      if (listingCodes.length > 0) {
         matchedZone = `dnsbl:${zone}`;
         break;
+      }
+      if (addresses.length > 0) {
+        hadResolverError = true;
+        logger.warn(
+          { ip, zone, addresses },
+          'DNSBL returned resolver error code (e.g. public resolver blocked); failing open',
+        );
       }
     } catch (err) {
       const code = (err as NodeJS.ErrnoException).code;
