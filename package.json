@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "start:smtp": "node dist/smtp/index.js",
     "start:api": "node dist/api/index.js",
+    "start:all": "node dist/all.js",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:migrate": "tsx src/cli/migrate.ts",
