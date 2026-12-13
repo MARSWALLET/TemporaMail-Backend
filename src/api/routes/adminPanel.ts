@@ -1,3 +1,4 @@
+import { resolveMx, resolveTxt } from 'node:dns/promises';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
@@ -407,7 +408,76 @@ export async function registerAdminPanelRoutes(
   // --- Domains ---
   app.get('/domains', async (request) => {
     await requireAdmin(request, 'domains:read', false);
-    return { domains: await adminStore.listDomains() };
+    return {
+      domains: await adminStore.listDomains(),
+      mailHostname: config.mailHostname,
+    };
+  });
+
+  app.get('/domains/dns', async (request) => {
+    await requireAdmin(request, 'domains:read', false);
+    const query = z
+      .object({
+        domain: z
+          .string()
+          .trim()
+          .toLowerCase()
+          .min(3)
+          .max(253)
+          .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/),
+      })
+      .parse(request.query);
+
+    const expectedMx = config.mailHostname.toLowerCase().replace(/\.$/, '');
+    let foundMx: Array<{ exchange: string; priority: number }> = [];
+    let mxVerified = false;
+    let spfVerified = false;
+
+    try {
+      const mx = await resolveMx(query.domain);
+      foundMx = mx
+        .map((r) => ({
+          exchange: r.exchange.toLowerCase().replace(/\.$/, ''),
+          priority: r.priority,
+        }))
+        .sort((a, b) => a.priority - b.priority);
+      mxVerified = foundMx.some((r) => r.exchange === expectedMx);
+    } catch {
+      foundMx = [];
+      mxVerified = false;
+    }
+
+    try {
+      const txt = await resolveTxt(query.domain);
+      spfVerified = txt.some((parts) => parts.join('').toLowerCase().includes('v=spf1'));
+    } catch {
+      spfVerified = false;
+    }
+
+    return {
+      domain: query.domain,
+      mailHostname: expectedMx,
+      mxVerified,
+      spfVerified,
+      foundMx,
+      records: [
+        {
+          type: 'MX',
+          host: '@',
+          value: expectedMx,
+          priority: 10,
+          required: true,
+          note: 'Routes all inbound mail to your TemporaMail SMTP server',
+        },
+        {
+          type: 'TXT',
+          host: '@',
+          value: 'v=spf1 -all',
+          required: false,
+          note: 'Optional receive-only SPF record (prevents domain spoofing)',
+        },
+      ],
+    };
   });
 
   app.post('/domains', async (request, reply) => {
