@@ -179,7 +179,7 @@ export function setUserSessionCookie(
   reply.setCookie(cookieName, session.sessionId, {
     httpOnly: true,
     secure: nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: nodeEnv === 'production' ? 'none' : 'lax',
     path: '/',
     ...(session.rememberMe ? { maxAge: SESSION_TTL_REMEMBER_SECONDS } : {}),
   });
@@ -190,7 +190,7 @@ export function clearUserSessionCookie(reply: FastifyReply, nodeEnv: string): vo
   reply.clearCookie(cookieName, {
     httpOnly: true,
     secure: nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: nodeEnv === 'production' ? 'none' : 'lax',
     path: '/',
   });
 }

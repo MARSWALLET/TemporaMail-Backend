@@ -214,6 +214,24 @@ export async function registerAuthRoutes(
         planId: 'free',
       });
 
+      // When outbound SMTP is not configured (outside tests), auto-verify and sign the user in
+      // so signup never dead-ends waiting for an undeliverable verification email.
+      if (config.nodeEnv !== 'test' && !config.smtpOutboundHost) {
+        const verifiedUser = (await authStore.markEmailVerified(user.id)) ?? user;
+        const session = await createUserSession(redis, {
+          userId: verifiedUser.id,
+          ip: request.ip,
+          userAgent: String(request.headers['user-agent'] ?? ''),
+          rememberMe: true,
+        });
+        setUserSessionCookie(reply, config.nodeEnv, session);
+        return reply.status(201).send({
+          message: 'Account created and signed in.',
+          autoVerified: true,
+          user: sanitizeUserResponse(verifiedUser),
+        });
+      }
+
       const { raw: verifyToken, hash: tokenHash } = generateRandomToken();
       await authStore.createEmailToken({
         userId: user.id,
@@ -223,7 +241,7 @@ export async function registerAuthRoutes(
       });
 
       const verifyUrl = `${config.appBaseUrl.replace(/\/+$/, '')}/verify?token=${encodeURIComponent(verifyToken)}`;
-      await mailer
+      void mailer
         .sendEmail(user.email, 'verify_email', {
           verifyUrl,
           expiresHours: VERIFY_TOKEN_TTL_HOURS,
@@ -397,7 +415,7 @@ export async function registerAuthRoutes(
 
       await authStore.updateLastLogin(user.id);
 
-      await mailer
+      void mailer
         .sendEmail(user.email, 'new_login_alert', {
           ip: request.ip,
           userAgent: String(request.headers['user-agent'] ?? 'Unknown'),

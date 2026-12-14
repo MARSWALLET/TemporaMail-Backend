@@ -132,7 +132,7 @@ export function setAdminSessionCookie(
   reply.setCookie(getAdminSessionCookieName(nodeEnv), session.sessionId, {
     httpOnly: true,
     secure: nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: nodeEnv === 'production' ? 'none' : 'lax',
     path: '/',
   });
 }
@@ -141,7 +141,7 @@ export function clearAdminSessionCookie(reply: FastifyReply, nodeEnv: string): v
   reply.clearCookie(getAdminSessionCookieName(nodeEnv), {
     httpOnly: true,
     secure: nodeEnv === 'production',
-    sameSite: 'lax',
+    sameSite: nodeEnv === 'production' ? 'none' : 'lax',
     path: '/',
   });
 }
