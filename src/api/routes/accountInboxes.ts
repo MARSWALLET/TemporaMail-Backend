@@ -1,6 +1,9 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Redis } from 'ioredis';
+import type { Logger } from 'pino';
 import { z } from 'zod';
+import type { ApiKeyScope } from '../../auth/apiKey.js';
+import { authenticateOptionalApiKey } from '../../auth/apiKeyAuth.js';
 import {
   destroyUserSession,
   extractUserSessionId,
@@ -9,6 +12,7 @@ import {
 } from '../../auth/session.js';
 import type { EnvConfig } from '../../config/env.js';
 import type { AccountInboxStore } from '../../storage/accountInboxStore.js';
+import type { ApiKeyStore } from '../../storage/apiKeyStore.js';
 import type { AuthStore, UserRecord } from '../../storage/authStore.js';
 import { getEntitlements } from '../../storage/plans.js';
 import { inboxExists, redisKeys } from '../../storage/redis.js';
@@ -19,8 +23,10 @@ import { ApiError } from '../errors.js';
 export interface AccountInboxRoutesDependencies {
   readonly config: EnvConfig;
   readonly redis: Redis;
+  readonly logger?: Logger;
   readonly authStore: AuthStore;
   readonly accountInboxStore: AccountInboxStore;
+  readonly apiKeyStore?: ApiKeyStore;
   readonly getAllowedDomains?: () => readonly string[];
 }
 
@@ -45,15 +51,33 @@ export async function registerAccountInboxRoutes(
   app: FastifyInstance,
   deps: AccountInboxRoutesDependencies,
 ): Promise<void> {
-  const { config, redis, authStore, accountInboxStore, getAllowedDomains } = deps;
+  const { config, redis, logger, authStore, accountInboxStore, apiKeyStore, getAllowedDomains } = deps;
 
   const resolveAllowedDomains = (): readonly string[] =>
     getAllowedDomains ? getAllowedDomains() : config.allowedDomains;
 
   const requireUser = async (
     request: FastifyRequest,
+    reply: FastifyReply,
     requireCsrf: boolean,
+    apiKeyScope: ApiKeyScope,
   ): Promise<UserRecord> => {
+    if (apiKeyStore) {
+      const apiKeyCtx = await authenticateOptionalApiKey(request, reply, apiKeyScope, {
+        redis,
+        apiKeyStore,
+        authStore,
+        logger: logger ?? (app.log as unknown as Logger),
+      });
+      if (apiKeyCtx) {
+        const user = await authStore.findUserById(apiKeyCtx.key.userId);
+        if (!user || user.status !== 'active') {
+          throw new ApiError(401, 'UNAUTHENTICATED', 'Account is not active');
+        }
+        return user;
+      }
+    }
+
     if (requireCsrf && !hasValidCsrfHeader(request)) {
       throw new ApiError(403, 'CSRF_REQUIRED', 'Missing required CSRF protection header');
     }
@@ -78,8 +102,8 @@ export async function registerAccountInboxRoutes(
   };
 
   // GET /api/v1/account/inboxes
-  app.get('/account/inboxes', async (request) => {
-    const user = await requireUser(request, false);
+  app.get('/account/inboxes', async (request, reply) => {
+    const user = await requireUser(request, reply, false, 'inbox:read');
     const inboxes = await accountInboxStore.listUserInboxes(user.id);
 
     return {
@@ -95,7 +119,7 @@ export async function registerAccountInboxRoutes(
 
   // POST /api/v1/account/inboxes
   app.post('/account/inboxes', async (request, reply) => {
-    const user = await requireUser(request, true);
+    const user = await requireUser(request, reply, true, 'inbox:create');
     const body = createAccountInboxSchema.parse(request.body ?? {});
     const plansMap = await authStore.loadPlansMap();
     const entitlements = getEntitlements(user, plansMap);
@@ -193,8 +217,8 @@ export async function registerAccountInboxRoutes(
   });
 
   // DELETE /api/v1/account/inboxes/:id
-  app.delete('/account/inboxes/:id', async (request) => {
-    const user = await requireUser(request, true);
+  app.delete('/account/inboxes/:id', async (request, reply) => {
+    const user = await requireUser(request, reply, true, 'inbox:delete');
     const { id } = inboxIdParamSchema.parse(request.params);
 
     const deleted = await accountInboxStore.deleteUserInbox(user.id, id);
@@ -207,8 +231,8 @@ export async function registerAccountInboxRoutes(
   });
 
   // GET /api/v1/account/inboxes/:id/messages
-  app.get('/account/inboxes/:id/messages', async (request) => {
-    const user = await requireUser(request, false);
+  app.get('/account/inboxes/:id/messages', async (request, reply) => {
+    const user = await requireUser(request, reply, false, 'messages:read');
     const { id } = inboxIdParamSchema.parse(request.params);
     const inbox = await accountInboxStore.findUserInboxById(user.id, id);
 
@@ -232,8 +256,8 @@ export async function registerAccountInboxRoutes(
   });
 
   // GET /api/v1/account/inboxes/:id/messages/:msgId
-  app.get('/account/inboxes/:id/messages/:msgId', async (request) => {
-    const user = await requireUser(request, false);
+  app.get('/account/inboxes/:id/messages/:msgId', async (request, reply) => {
+    const user = await requireUser(request, reply, false, 'messages:read');
     const { id, msgId } = inboxMessageParamSchema.parse(request.params);
     const inbox = await accountInboxStore.findUserInboxById(user.id, id);
 

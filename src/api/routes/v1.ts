@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { z } from 'zod';
 import { authenticateOptionalApiKey } from '../../auth/apiKeyAuth.js';
 import type { EnvConfig } from '../../config/env.js';
+import type { AccountInboxStore } from '../../storage/accountInboxStore.js';
 import type { ApiKeyStore } from '../../storage/apiKeyStore.js';
 import type { AuthStore } from '../../storage/authStore.js';
 import {
@@ -27,6 +28,7 @@ export interface V1RoutesDependencies {
   readonly logger?: Logger;
   readonly apiKeyStore?: ApiKeyStore;
   readonly authStore?: AuthStore;
+  readonly accountInboxStore?: AccountInboxStore;
   readonly getAllowedDomains?: () => readonly string[];
   readonly verifyTurnstile?: (token: string, ip: string) => Promise<boolean>;
 }
@@ -94,8 +96,16 @@ export async function registerV1Routes(
   app: FastifyInstance,
   deps: V1RoutesDependencies,
 ): Promise<void> {
-  const { config, redis, logger, apiKeyStore, authStore, getAllowedDomains, verifyTurnstile } =
-    deps;
+  const {
+    config,
+    redis,
+    logger,
+    apiKeyStore,
+    authStore,
+    accountInboxStore,
+    getAllowedDomains,
+    verifyTurnstile,
+  } = deps;
 
   const resolveAllowedDomains = (): readonly string[] =>
     getAllowedDomains ? getAllowedDomains() : config.allowedDomains;
@@ -183,12 +193,26 @@ export async function registerV1Routes(
 
   // GET /api/v1/inbox/:address
   app.get('/inbox/:address', async (request, reply) => {
-    await checkApiKey(request, reply, 'inbox:read');
+    const apiKeyCtx = await checkApiKey(request, reply, 'inbox:read');
     const { address: rawAddress } = addressParamSchema.parse(request.params);
     const address = normalizeAddress(rawAddress);
     const inbox = await getInbox(redis, address);
 
     if (!inbox) {
+      if (apiKeyCtx && accountInboxStore) {
+        const acctInbox = await accountInboxStore.findActiveInboxByAddress(address);
+        if (acctInbox && acctInbox.userId === apiKeyCtx.key.userId) {
+          const msgs = await accountInboxStore.listAccountMessages(acctInbox.id);
+          const ttlSeconds = Math.max(0, Math.ceil((acctInbox.expiresAt.getTime() - Date.now()) / 1000));
+          return {
+            address: acctInbox.address,
+            createdAt: acctInbox.createdAt.toISOString(),
+            expiresAt: acctInbox.expiresAt.toISOString(),
+            ttlSeconds,
+            messageCount: msgs.length,
+          };
+        }
+      }
       throw new ApiError(404, 'INBOX_NOT_FOUND', 'Inbox does not exist or has expired');
     }
 
@@ -206,12 +230,30 @@ export async function registerV1Routes(
 
   // GET /api/v1/inbox/:address/messages
   app.get('/inbox/:address/messages', async (request, reply) => {
-    await checkApiKey(request, reply, 'messages:read');
+    const apiKeyCtx = await checkApiKey(request, reply, 'messages:read');
     const { address: rawAddress } = addressParamSchema.parse(request.params);
     const address = normalizeAddress(rawAddress);
     const inbox = await getInbox(redis, address);
 
     if (!inbox) {
+      if (apiKeyCtx && accountInboxStore) {
+        const acctInbox = await accountInboxStore.findActiveInboxByAddress(address);
+        if (acctInbox && acctInbox.userId === apiKeyCtx.key.userId) {
+          const acctMessages = await accountInboxStore.listAccountMessages(acctInbox.id);
+          return {
+            address: acctInbox.address,
+            messages: acctMessages.map((msg) => ({
+              id: msg.id,
+              from: msg.from,
+              subject: msg.subject,
+              date: msg.date,
+              hasOtp: msg.otp !== null,
+              spamFlagged: msg.spamFlagged,
+              attachmentCount: msg.attachments.length,
+            })),
+          };
+        }
+      }
       throw new ApiError(404, 'INBOX_NOT_FOUND', 'Inbox does not exist or has expired');
     }
 
@@ -233,12 +275,22 @@ export async function registerV1Routes(
 
   // GET /api/v1/inbox/:address/messages/:id
   app.get('/inbox/:address/messages/:id', async (request, reply) => {
-    await checkApiKey(request, reply, 'messages:read');
+    const apiKeyCtx = await checkApiKey(request, reply, 'messages:read');
     const { address: rawAddress, id } = messageParamsSchema.parse(request.params);
     const address = normalizeAddress(rawAddress);
     const inbox = await getInbox(redis, address);
 
     if (!inbox) {
+      if (apiKeyCtx && accountInboxStore) {
+        const acctInbox = await accountInboxStore.findActiveInboxByAddress(address);
+        if (acctInbox && acctInbox.userId === apiKeyCtx.key.userId) {
+          const acctMessage = await accountInboxStore.getAccountMessage(acctInbox.id, id);
+          if (!acctMessage) {
+            throw new ApiError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
+          }
+          return acctMessage;
+        }
+      }
       throw new ApiError(404, 'INBOX_NOT_FOUND', 'Inbox does not exist or has expired');
     }
 

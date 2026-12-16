@@ -170,6 +170,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
         logger,
         ...(apiKeyStore ? { apiKeyStore } : {}),
         ...(authStore ? { authStore } : {}),
+        ...(accountInboxStore ? { accountInboxStore } : {}),
         ...(getAllowedDomains ? { getAllowedDomains } : {}),
         ...(verifyTurnstile ? { verifyTurnstile } : {}),
       });
@@ -210,8 +211,10 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
           await registerAccountInboxRoutes(v1, {
             config,
             redis,
+            logger,
             authStore,
             accountInboxStore,
+            ...(apiKeyStore ? { apiKeyStore } : {}),
             ...(getAllowedDomains ? { getAllowedDomains } : {}),
           });
         }
