@@ -4,6 +4,10 @@ import type { Logger } from 'pino';
 import { z } from 'zod';
 import { isDisposableEmail } from '../../auth/disposableDomains.js';
 import {
+  createFirebaseTokenVerifier,
+  type FirebaseTokenVerifier,
+} from '../../auth/firebaseAuth.js';
+import {
   hashPassword,
   passwordNeedsRehash,
   validatePasswordStrength,
@@ -38,6 +42,7 @@ export interface AuthRoutesDependencies {
   readonly mailer: Mailer;
   readonly getAllowedDomains?: () => readonly string[];
   readonly verifyTurnstile?: (token: string, ip: string) => Promise<boolean>;
+  readonly firebaseVerifier?: FirebaseTokenVerifier;
 }
 
 const VERIFY_TOKEN_TTL_HOURS = 24;
@@ -56,6 +61,12 @@ const loginSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(1).max(128),
   rememberMe: z.boolean().optional().default(false),
+});
+
+const firebaseAuthSchema = z.object({
+  idToken: z.string().trim().min(20).max(8192),
+  rememberMe: z.boolean().optional().default(true),
+  turnstileToken: z.string().trim().min(1).optional(),
 });
 
 const verifyQuerySchema = z.object({
@@ -126,7 +137,26 @@ export async function registerAuthRoutes(
   app: FastifyInstance,
   deps: AuthRoutesDependencies,
 ): Promise<void> {
-  const { config, redis, logger, authStore, mailer, getAllowedDomains, verifyTurnstile } = deps;
+  const {
+    config,
+    redis,
+    logger,
+    authStore,
+    mailer,
+    getAllowedDomains,
+    verifyTurnstile,
+    firebaseVerifier: providedFirebaseVerifier,
+  } = deps;
+
+  let cachedFirebaseVerifier: FirebaseTokenVerifier | null = providedFirebaseVerifier ?? null;
+  const getFirebaseVerifier = (): FirebaseTokenVerifier => {
+    if (cachedFirebaseVerifier) return cachedFirebaseVerifier;
+    if (!config.firebaseProjectId) {
+      throw new ApiError(503, 'FIREBASE_NOT_CONFIGURED', 'Firebase authentication is not configured');
+    }
+    cachedFirebaseVerifier = createFirebaseTokenVerifier({ projectId: config.firebaseProjectId });
+    return cachedFirebaseVerifier;
+  };
 
   const resolveOwnTempDomains = (): readonly string[] =>
     getAllowedDomains ? getAllowedDomains() : config.allowedDomains;
@@ -427,6 +457,84 @@ export async function registerAuthRoutes(
 
       return {
         mfaRequired: false,
+        user: sanitizeUserResponse(user),
+      };
+    },
+  );
+
+  // POST /api/v1/auth/firebase
+  app.post(
+    '/auth/firebase',
+    {
+      config: {
+        rateLimit: {
+          max: 30,
+          timeWindow: '15 minutes',
+          keyGenerator: (request: FastifyRequest) => `rl:auth:firebase:${request.ip}`,
+        },
+      },
+    },
+    async (request, reply) => {
+      const body = firebaseAuthSchema.parse(request.body);
+      const verifier = getFirebaseVerifier();
+
+      let identity;
+      try {
+        identity = await verifier.verifyIdToken(body.idToken);
+      } catch (err) {
+        logger.warn({ err }, 'Firebase ID token verification failed');
+        throw new ApiError(401, 'INVALID_FIREBASE_TOKEN', 'Invalid or expired Firebase token');
+      }
+
+      let user = await authStore.findUserByEmail(identity.email);
+      if (user) {
+        if (user.status !== 'active') {
+          throw new ApiError(403, 'ACCOUNT_INACTIVE', 'Account is disabled or banned');
+        }
+        if (!user.emailVerifiedAt && identity.emailVerified) {
+          user = (await authStore.markEmailVerified(user.id)) ?? user;
+        }
+      } else {
+        if (isDisposableEmail(identity.email, resolveOwnTempDomains())) {
+          throw new ApiError(
+            400,
+            'DISPOSABLE_EMAIL_NOT_ALLOWED',
+            'Disposable or temporary email addresses cannot be used to register an account',
+          );
+        }
+
+        if (config.nodeEnv === 'production' && config.turnstileSecret && body.turnstileToken && verifyTurnstile) {
+          const ok = await verifyTurnstile(body.turnstileToken, request.ip);
+          if (!ok) {
+            throw new ApiError(403, 'CAPTCHA_FAILED', 'Turnstile verification failed');
+          }
+        }
+
+        user = await authStore.createUser({
+          email: identity.email,
+          passwordHash: null,
+          emailVerifiedAt: identity.emailVerified ? new Date() : null,
+          planId: 'free',
+        });
+      }
+
+      const oldSessionId = extractUserSessionId(request, config.nodeEnv);
+      if (oldSessionId) {
+        await destroyUserSession(redis, oldSessionId);
+      }
+
+      const session = await createUserSession(redis, {
+        userId: user.id,
+        ip: request.ip,
+        userAgent: String(request.headers['user-agent'] ?? ''),
+        rememberMe: body.rememberMe,
+      });
+      setUserSessionCookie(reply, config.nodeEnv, session);
+
+      await authStore.updateLastLogin(user.id);
+
+      return {
+        authenticated: true,
         user: sanitizeUserResponse(user),
       };
     },

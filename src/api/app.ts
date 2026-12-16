@@ -10,6 +10,7 @@ import Fastify, {
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { ZodError } from 'zod';
+import type { FirebaseTokenVerifier } from '../auth/firebaseAuth.js';
 import type { GoogleOAuthClient } from '../auth/googleOAuth.js';
 import type { EnvConfig } from '../config/env.js';
 import type { Mailer } from '../mail/mailer.js';
@@ -48,6 +49,7 @@ export interface ApiAppDependencies {
   readonly apiKeyStore?: ApiKeyStore;
   readonly mailer?: Mailer;
   readonly googleOAuthClient?: GoogleOAuthClient;
+  readonly firebaseVerifier?: FirebaseTokenVerifier;
   readonly onLiveSettingsMutated?: () => Promise<void>;
 }
 
@@ -68,6 +70,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
     apiKeyStore,
     mailer,
     googleOAuthClient,
+    firebaseVerifier,
     onLiveSettingsMutated,
   } = deps;
 
@@ -187,6 +190,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
           mailer,
           ...(getAllowedDomains ? { getAllowedDomains } : {}),
           ...(verifyTurnstile ? { verifyTurnstile } : {}),
+          ...(firebaseVerifier ? { firebaseVerifier } : {}),
         });
         await registerOAuthRoutes(v1, {
           config,
@@ -251,6 +255,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
           ...(accountInboxStore ? { accountInboxStore } : {}),
           ...(mailer ? { mailer } : {}),
           ...(config.adminIpAllowlist.length > 0 ? { ipAllowlist: config.adminIpAllowlist } : {}),
+          ...(firebaseVerifier ? { firebaseVerifier } : {}),
           ...(onLiveSettingsMutated ? { onLiveSettingsMutated } : {}),
         });
       },

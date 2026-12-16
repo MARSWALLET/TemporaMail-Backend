@@ -14,6 +14,10 @@ import {
   setAdminSessionCookie,
   type AdminSessionData,
 } from '../../admin/session.js';
+import {
+  createFirebaseTokenVerifier,
+  type FirebaseTokenVerifier,
+} from '../../auth/firebaseAuth.js';
 import { hashPassword, validatePasswordStrength, verifyPassword } from '../../auth/password.js';
 import {
   destroyAllUserSessions,
@@ -47,6 +51,7 @@ export interface AdminPanelRoutesDeps {
   readonly accountInboxStore?: AccountInboxStore;
   readonly mailer?: Mailer;
   readonly ipAllowlist?: readonly string[];
+  readonly firebaseVerifier?: FirebaseTokenVerifier;
   readonly onLiveSettingsMutated?: () => Promise<void>;
 }
 
@@ -62,6 +67,10 @@ const adminLoginSchema = z.object({
 const adminMfaSchema = z.object({
   mfaToken: z.string().trim().min(16).max(256),
   code: z.string().trim().min(6).max(20),
+});
+
+const adminFirebaseAuthSchema = z.object({
+  idToken: z.string().trim().min(20).max(8192),
 });
 
 const inboxLookupSchema = z.object({
@@ -179,8 +188,19 @@ export async function registerAdminPanelRoutes(
     accountInboxStore,
     mailer,
     ipAllowlist,
+    firebaseVerifier: providedFirebaseVerifier,
     onLiveSettingsMutated,
   } = deps;
+
+  let cachedFirebaseVerifier: FirebaseTokenVerifier | null = providedFirebaseVerifier ?? null;
+  const getFirebaseVerifier = (): FirebaseTokenVerifier => {
+    if (cachedFirebaseVerifier) return cachedFirebaseVerifier;
+    if (!config.firebaseProjectId) {
+      throw new ApiError(503, 'FIREBASE_NOT_CONFIGURED', 'Firebase authentication is not configured');
+    }
+    cachedFirebaseVerifier = createFirebaseTokenVerifier({ projectId: config.firebaseProjectId });
+    return cachedFirebaseVerifier;
+  };
 
   // Optional IP allowlist across all /admin/api/v1 endpoints
   if (ipAllowlist && ipAllowlist.length > 0) {
@@ -212,7 +232,8 @@ export async function registerAdminPanelRoutes(
     }
 
     const admin = await adminPanelStore.findAdminById(session.adminUserId);
-    if (!admin || admin.status !== 'active' || !admin.totpEnabled) {
+    const requiresTotp = session.authMethod !== 'firebase';
+    if (!admin || admin.status !== 'active' || (requiresTotp && !admin.totpEnabled)) {
       await destroyAdminSession(redis, sessionId, session.adminUserId);
       throw new ApiError(401, 'ADMIN_UNAUTHENTICATED', 'Admin account is not active or missing 2FA');
     }
@@ -379,6 +400,75 @@ export async function registerAdminPanelRoutes(
       ...(recoveryCodesReturned ? { recoveryCodes: recoveryCodesReturned } : {}),
     };
   });
+
+  // POST /admin/api/v1/auth/firebase
+  app.post(
+    '/auth/firebase',
+    {
+      config: {
+        rateLimit: {
+          max: 15,
+          timeWindow: '15 minutes',
+          keyGenerator: (request: FastifyRequest) => `rl:admin:firebase:${request.ip}`,
+        },
+      },
+    },
+    async (request, reply) => {
+      const body = adminFirebaseAuthSchema.parse(request.body);
+      const verifier = getFirebaseVerifier();
+
+      let identity;
+      try {
+        identity = await verifier.verifyIdToken(body.idToken);
+      } catch (err) {
+        logger.warn({ err }, 'Admin Firebase ID token verification failed');
+        throw new ApiError(401, 'INVALID_FIREBASE_TOKEN', 'Invalid or expired Firebase token');
+      }
+
+      const admin = await adminPanelStore.findAdminByEmail(identity.email);
+      if (!admin || admin.status !== 'active') {
+        throw new ApiError(
+          403,
+          'ADMIN_FORBIDDEN',
+          'This email is not authorized for TemporaMail Admin access',
+        );
+      }
+
+      const oldSessionId = extractAdminSessionId(request, config.nodeEnv);
+      if (oldSessionId) {
+        await destroyAdminSession(redis, oldSessionId);
+      }
+
+      const session = await createAdminSession(redis, {
+        adminUserId: admin.id,
+        email: admin.email,
+        role: admin.role,
+        ip: request.ip,
+        authMethod: 'firebase',
+      });
+      setAdminSessionCookie(reply, config.nodeEnv, session);
+      await adminPanelStore.updateAdminLastLogin(admin.id);
+      await audit(admin, request, 'admin.login.firebase', admin.email, {
+        provider: identity.signInProvider ?? 'firebase',
+      });
+
+      if (mailer) {
+        void mailer
+          .sendEmail(admin.email, 'admin_login_alert', {
+            adminEmail: admin.email,
+            ip: request.ip,
+            reason: 'Successful admin login via Firebase',
+            time: new Date().toISOString(),
+          })
+          .catch((err) => logger.warn({ err }, 'Failed to send admin login alert'));
+      }
+
+      return {
+        authenticated: true,
+        admin: formatAdminPublic(admin),
+      };
+    },
+  );
 
   // POST /admin/api/v1/auth/logout
   app.post('/auth/logout', async (request, reply) => {

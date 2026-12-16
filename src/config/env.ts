@@ -77,6 +77,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().trim().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(''),
   GOOGLE_REDIRECT_URI: z.string().trim().optional().default(''),
+  FIREBASE_PROJECT_ID: z.string().trim().optional().default(''),
   TOTP_ENCRYPTION_KEY: z.string().trim().optional().default(''),
   ADMIN_IP_ALLOWLIST: z
     .string()
@@ -130,6 +131,7 @@ export interface EnvConfig {
   readonly googleClientId: string;
   readonly googleClientSecret: string;
   readonly googleRedirectUri: string;
+  readonly firebaseProjectId: string;
   readonly totpEncryptionKey: string;
   readonly adminIpAllowlist: readonly string[];
 }
@@ -198,6 +200,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
       (parsed.NODE_ENV === 'production'
         ? `https://api.${parsed.PRIMARY_DOMAIN.toLowerCase()}/api/v1/auth/google/callback`
         : `http://localhost:${parsed.API_PORT}/api/v1/auth/google/callback`),
+    firebaseProjectId: parsed.FIREBASE_PROJECT_ID,
     totpEncryptionKey:
       parsed.TOTP_ENCRYPTION_KEY ||
       (parsed.NODE_ENV === 'production'

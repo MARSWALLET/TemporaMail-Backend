@@ -12,6 +12,7 @@ export interface AdminSessionData {
   readonly email: string;
   readonly role: AdminRole;
   readonly ip: string;
+  readonly authMethod?: 'password_mfa' | 'firebase';
   readonly createdAt: number;
   readonly lastSeenAt: number;
 }
@@ -39,6 +40,7 @@ export async function createAdminSession(
     readonly email: string;
     readonly role: AdminRole;
     readonly ip: string;
+    readonly authMethod?: 'password_mfa' | 'firebase';
   },
 ): Promise<AdminSessionData> {
   const sessionId = randomBytes(32).toString('hex');
@@ -50,6 +52,7 @@ export async function createAdminSession(
     email: input.email,
     role: input.role,
     ip: input.ip,
+    authMethod: input.authMethod ?? 'password_mfa',
     createdAt: now,
     lastSeenAt: now,
   };
