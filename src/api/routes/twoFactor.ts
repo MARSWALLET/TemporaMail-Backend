@@ -179,7 +179,7 @@ export async function registerTwoFactorRoutes(
     });
     setUserSessionCookie(reply, config.nodeEnv, rotated);
 
-    await mailer
+    void mailer
       .sendEmail(user.email, '2fa_enabled', { time: new Date().toISOString() })
       .catch((err) => {
         logger.warn({ err, userId: user.id }, 'Failed to send 2fa_enabled email');
@@ -220,7 +220,7 @@ export async function registerTwoFactorRoutes(
 
     await authStore.disableTotp(user.id);
 
-    await mailer
+    void mailer
       .sendEmail(user.email, '2fa_changed', {
         action: 'Two-factor authentication disabled',
         time: new Date().toISOString(),
@@ -262,7 +262,7 @@ export async function registerTwoFactorRoutes(
     const { plainCodes, hashes } = generateRecoveryCodes(10);
     await authStore.replaceRecoveryCodes(user.id, hashes);
 
-    await mailer
+    void mailer
       .sendEmail(user.email, '2fa_changed', {
         action: 'Recovery codes regenerated',
         time: new Date().toISOString(),
@@ -356,7 +356,7 @@ export async function registerTwoFactorRoutes(
       setUserSessionCookie(reply, config.nodeEnv, session);
       await authStore.updateLastLogin(user.id);
 
-      await mailer
+      void mailer
         .sendEmail(user.email, 'new_login_alert', {
           ip: request.ip,
           userAgent: String(request.headers['user-agent'] ?? 'Unknown'),

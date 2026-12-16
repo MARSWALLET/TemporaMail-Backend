@@ -151,7 +151,8 @@ export async function registerApiKeyRoutes(
       scopes,
     });
 
-    await mailer
+    // Non-blocking notification email so outbound SMTP latency/timeouts never block returning the one-time API key
+    void mailer
       .sendEmail(user.email, 'api_key_created', {
         keyName: record.name,
         keyPrefix: record.keyPrefix,

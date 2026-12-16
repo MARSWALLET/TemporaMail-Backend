@@ -42,6 +42,9 @@ export function createMailer(deps: CreateMailerDeps): Mailer {
       host: config.smtpOutboundHost,
       port: config.smtpOutboundPort,
       secure: config.smtpOutboundSecure,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
       ...(config.smtpOutboundUser
         ? {
             auth: {

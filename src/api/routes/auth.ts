@@ -629,7 +629,7 @@ export async function registerAuthRoutes(
     await destroyAllUserSessions(redis, user.id);
     clearUserSessionCookie(reply, config.nodeEnv);
 
-    await mailer
+    void mailer
       .sendEmail(user.email, 'password_changed', { time: new Date().toISOString() })
       .catch((err) => {
         logger.warn({ err, userId: user.id }, 'Failed to send password changed email');
@@ -680,7 +680,7 @@ export async function registerAuthRoutes(
     });
     setUserSessionCookie(reply, config.nodeEnv, rotated);
 
-    await mailer
+    void mailer
       .sendEmail(user.email, 'password_changed', { time: new Date().toISOString() })
       .catch((err) => {
         logger.warn({ err, userId: user.id }, 'Failed to send password changed email');
