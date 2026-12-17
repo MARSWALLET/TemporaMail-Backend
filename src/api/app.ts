@@ -19,6 +19,7 @@ import type { AdminPanelStore } from '../storage/adminPanelStore.js';
 import type { AdminStore } from '../storage/adminStore.js';
 import type { ApiKeyStore } from '../storage/apiKeyStore.js';
 import type { AuthStore } from '../storage/authStore.js';
+import type { BlogStore } from '../storage/blogStore.js';
 import { InboxEventHub } from '../stream/pubsub.js';
 import { registerSseRoute } from '../stream/sse.js';
 import { ApiError, formatApiError } from './errors.js';
@@ -27,6 +28,7 @@ import { registerAdminRoutes } from './routes/admin.js';
 import { registerAdminPanelRoutes } from './routes/adminPanel.js';
 import { registerApiKeyRoutes } from './routes/apiKeys.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerBlogRoutes } from './routes/blog.js';
 import { registerOAuthRoutes } from './routes/oauth.js';
 import { registerTwoFactorRoutes } from './routes/twoFactor.js';
 import { registerV1Routes } from './routes/v1.js';
@@ -47,6 +49,7 @@ export interface ApiAppDependencies {
   readonly authStore?: AuthStore;
   readonly accountInboxStore?: AccountInboxStore;
   readonly apiKeyStore?: ApiKeyStore;
+  readonly blogStore?: BlogStore;
   readonly mailer?: Mailer;
   readonly googleOAuthClient?: GoogleOAuthClient;
   readonly firebaseVerifier?: FirebaseTokenVerifier;
@@ -68,6 +71,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
     authStore,
     accountInboxStore,
     apiKeyStore,
+    blogStore,
     mailer,
     googleOAuthClient,
     firebaseVerifier,
@@ -229,6 +233,9 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
           });
         }
       }
+      if (blogStore) {
+        await registerBlogRoutes(v1, { blogStore });
+      }
       if (adminStore) {
         await v1.register(
           async (admin) => {
@@ -256,6 +263,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
           adminStore,
           adminPanelStore,
           ...(accountInboxStore ? { accountInboxStore } : {}),
+          ...(blogStore ? { blogStore } : {}),
           ...(mailer ? { mailer } : {}),
           ...(config.adminIpAllowlist.length > 0 ? { ipAllowlist: config.adminIpAllowlist } : {}),
           ...(firebaseVerifier ? { firebaseVerifier } : {}),

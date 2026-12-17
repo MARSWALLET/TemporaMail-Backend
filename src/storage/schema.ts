@@ -353,3 +353,25 @@ export const announcements = pgTable(
   },
   (table) => [index('announcements_active_idx').on(table.active)],
 );
+
+export const blogPosts = pgTable(
+  'blog_posts',
+  {
+    id: serial('id').primaryKey(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt').notNull().default(''),
+    content: text('content').notNull(),
+    coverImage: text('cover_image').notNull().default(''),
+    author: text('author').notNull().default('TemporaMail Team'),
+    tags: text('tags').array().notNull().default([]),
+    published: boolean('published').notNull().default(false),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('blog_posts_slug_uidx').on(table.slug),
+    index('blog_posts_published_idx').on(table.published, table.publishedAt),
+  ],
+);

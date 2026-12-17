@@ -38,6 +38,7 @@ import type { Mailer } from '../../mail/mailer.js';
 import type { AccountInboxStore } from '../../storage/accountInboxStore.js';
 import type { AdminPanelStore, AdminUserRecord } from '../../storage/adminPanelStore.js';
 import type { AdminStore } from '../../storage/adminStore.js';
+import type { BlogStore } from '../../storage/blogStore.js';
 import { deleteInbox, getInbox, listInboxMessages } from '../../storage/redis.js';
 import { normalizeAddress } from '../../utils/address.js';
 import { ApiError } from '../errors.js';
@@ -49,6 +50,7 @@ export interface AdminPanelRoutesDeps {
   readonly adminStore: AdminStore;
   readonly adminPanelStore: AdminPanelStore;
   readonly accountInboxStore?: AccountInboxStore;
+  readonly blogStore?: BlogStore;
   readonly mailer?: Mailer;
   readonly ipAllowlist?: readonly string[];
   readonly firebaseVerifier?: FirebaseTokenVerifier;
@@ -814,6 +816,136 @@ export async function registerAdminPanelRoutes(
     if (!updated) throw new ApiError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Announcement not found');
     await audit(admin, request, 'announcement.update', String(id), body);
     return updated;
+  });
+
+  // --- Blog Posts ---
+  const createBlogSchema = z.object({
+    title: z.string().trim().min(3).max(240),
+    slug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(2)
+      .max(200)
+      .regex(/^[a-z0-9-]+$/, 'Slug must contain only lowercase letters, numbers, and hyphens')
+      .optional(),
+    excerpt: z.string().trim().max(600).optional(),
+    content: z.string().trim().min(10).max(100_000),
+    coverImage: z.string().trim().max(500).optional(),
+    author: z.string().trim().max(120).optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+    published: z.boolean().optional(),
+  });
+
+  const updateBlogSchema = createBlogSchema.partial();
+
+  function slugifyTitle(title: string): string {
+    return title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 120) || `post-${Date.now()}`;
+  }
+
+  app.get('/blog', async (request) => {
+    await requireAdmin(request, 'blog:read', false);
+    if (!deps.blogStore) return { posts: [] };
+    const posts = await deps.blogStore.listAll();
+    return {
+      posts: posts.map((p) => ({
+        ...p,
+        publishedAt: p.publishedAt?.toISOString() ?? null,
+        createdAt: p.createdAt.toISOString(),
+        updatedAt: p.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post('/blog', async (request, reply) => {
+    const { admin } = await requireAdmin(request, 'blog:write', true);
+    if (!deps.blogStore) {
+      throw new ApiError(503, 'BLOG_UNAVAILABLE', 'Blog store is not configured');
+    }
+    const body = createBlogSchema.parse(request.body);
+    const slug = body.slug || slugifyTitle(body.title);
+    try {
+      const created = await deps.blogStore.create({
+        slug,
+        title: body.title,
+        ...(body.excerpt !== undefined ? { excerpt: body.excerpt } : {}),
+        content: body.content,
+        ...(body.coverImage !== undefined ? { coverImage: body.coverImage } : {}),
+        ...(body.author !== undefined ? { author: body.author } : {}),
+        ...(body.tags !== undefined ? { tags: body.tags } : {}),
+        ...(body.published !== undefined ? { published: body.published } : {}),
+      });
+      await audit(admin, request, 'blog.create', created.slug, {
+        id: created.id,
+        published: created.published,
+      });
+      return reply.status(201).send({
+        ...created,
+        publishedAt: created.publishedAt?.toISOString() ?? null,
+        createdAt: created.createdAt.toISOString(),
+        updatedAt: created.updatedAt.toISOString(),
+      });
+    } catch (err) {
+      const pgCode = (err as { code?: string })?.code;
+      if (pgCode === '23505') {
+        throw new ApiError(409, 'SLUG_EXISTS', `A blog post with slug "${slug}" already exists`);
+      }
+      throw err;
+    }
+  });
+
+  app.patch('/blog/:id', async (request) => {
+    const { admin } = await requireAdmin(request, 'blog:write', true);
+    if (!deps.blogStore) {
+      throw new ApiError(503, 'BLOG_UNAVAILABLE', 'Blog store is not configured');
+    }
+    const { id } = numIdParamSchema.parse(request.params);
+    const body = updateBlogSchema.parse(request.body);
+    try {
+      const updated = await deps.blogStore.update(id, {
+        ...(body.slug !== undefined ? { slug: body.slug } : {}),
+        ...(body.title !== undefined ? { title: body.title } : {}),
+        ...(body.excerpt !== undefined ? { excerpt: body.excerpt } : {}),
+        ...(body.content !== undefined ? { content: body.content } : {}),
+        ...(body.coverImage !== undefined ? { coverImage: body.coverImage } : {}),
+        ...(body.author !== undefined ? { author: body.author } : {}),
+        ...(body.tags !== undefined ? { tags: body.tags } : {}),
+        ...(body.published !== undefined ? { published: body.published } : {}),
+      });
+      if (!updated) throw new ApiError(404, 'BLOG_POST_NOT_FOUND', 'Blog post not found');
+      await audit(admin, request, 'blog.update', updated.slug, {
+        id: updated.id,
+        published: updated.published,
+      });
+      return {
+        ...updated,
+        publishedAt: updated.publishedAt?.toISOString() ?? null,
+        createdAt: updated.createdAt.toISOString(),
+        updatedAt: updated.updatedAt.toISOString(),
+      };
+    } catch (err) {
+      const pgCode = (err as { code?: string })?.code;
+      if (pgCode === '23505') {
+        throw new ApiError(409, 'SLUG_EXISTS', 'Another blog post already uses that slug');
+      }
+      throw err;
+    }
+  });
+
+  app.delete('/blog/:id', async (request) => {
+    const { admin } = await requireAdmin(request, 'blog:write', true);
+    if (!deps.blogStore) {
+      throw new ApiError(503, 'BLOG_UNAVAILABLE', 'Blog store is not configured');
+    }
+    const { id } = numIdParamSchema.parse(request.params);
+    const deleted = await deps.blogStore.delete(id);
+    if (!deleted) throw new ApiError(404, 'BLOG_POST_NOT_FOUND', 'Blog post not found');
+    await audit(admin, request, 'blog.delete', String(id));
+    return { deleted: true };
   });
 
   // --- Admin Users Management (Owner Only) ---

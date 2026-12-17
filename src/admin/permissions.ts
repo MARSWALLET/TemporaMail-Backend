@@ -21,6 +21,8 @@ export type AdminPermission =
   | 'reserved_names:write'
   | 'announcements:read'
   | 'announcements:write'
+  | 'blog:read'
+  | 'blog:write'
   | 'admins:manage'
   | 'audit:read';
 
@@ -35,6 +37,7 @@ const VIEWER_PERMISSIONS: readonly AdminPermission[] = [
   'apikeys:read',
   'reserved_names:read',
   'announcements:read',
+  'blog:read',
   'audit:read',
 ];
 
@@ -54,6 +57,7 @@ const ADMIN_PERMISSIONS: readonly AdminPermission[] = [
   'apikeys:write',
   'reserved_names:write',
   'announcements:write',
+  'blog:write',
 ];
 
 const OWNER_PERMISSIONS: readonly AdminPermission[] = [

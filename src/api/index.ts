@@ -8,6 +8,7 @@ import { createDbAdminPanelStore } from '../storage/adminPanelStore.js';
 import { createDbAdminStore } from '../storage/adminStore.js';
 import { createDbApiKeyStore } from '../storage/apiKeyStore.js';
 import { createDbAuthStore } from '../storage/authStore.js';
+import { createDbBlogStore } from '../storage/blogStore.js';
 import { createDbConnection, type DbConnection } from '../storage/db.js';
 import { createRedisClient } from '../storage/redis.js';
 import { createLogger } from '../utils/logger.js';
@@ -60,6 +61,7 @@ async function main(): Promise<void> {
           adminPanelStore: createDbAdminPanelStore(dbConn.db),
           authStore: createDbAuthStore(dbConn.db),
           apiKeyStore: createDbApiKeyStore(dbConn.db),
+          blogStore: createDbBlogStore(dbConn.db),
           ...(accountInboxStore ? { accountInboxStore } : {}),
           onLiveSettingsMutated: async () => {
             await liveSettings.refresh();
