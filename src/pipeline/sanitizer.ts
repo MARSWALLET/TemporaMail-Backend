@@ -7,6 +7,17 @@ export interface SanitizeHtmlResult {
 
 const REMOTE_URL_PATTERN = /^(?:https?:|\/\/)/i;
 const CSS_REMOTE_URL_PATTERN = /url\s*\(\s*['"]?\s*(?:https?:|\/\/)/i;
+const SAFE_DATA_IMAGE_PATTERN = /^data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i;
+const TRACKING_URL_PATTERN = /(?:^|\/\/)tracker\.|\/(?:pixel|track|tracking|open|beacon)(?:[./?]|$)/i;
+
+function isLikelyTrackingPixel(src: string, width?: string, height?: string): boolean {
+  const w = width ? Number.parseInt(width, 10) : Number.NaN;
+  const h = height ? Number.parseInt(height, 10) : Number.NaN;
+  if ((!Number.isNaN(w) && w > 0 && w <= 2) || (!Number.isNaN(h) && h > 0 && h <= 2)) {
+    return true;
+  }
+  return TRACKING_URL_PATTERN.test(src);
+}
 
 const ALLOWED_TAGS: readonly string[] = [
   'a',
@@ -94,7 +105,7 @@ export function sanitizeEmailHtml(rawHtml: string): SanitizeHtmlResult {
     nonTextTags: [...DISCARD_CONTENT_TAGS],
     allowedAttributes: {
       a: ['href', 'title', 'target', 'rel'],
-      img: ['alt', 'title', 'width', 'height'],
+      img: ['src', 'data-remote-src', 'alt', 'title', 'width', 'height'],
       td: ['colspan', 'rowspan', 'align', 'valign'],
       th: ['colspan', 'rowspan', 'align', 'valign'],
       table: ['align', 'width'],
@@ -103,6 +114,7 @@ export function sanitizeEmailHtml(rawHtml: string): SanitizeHtmlResult {
     allowedSchemes: ['http', 'https', 'mailto'],
     allowedSchemesByTag: {
       a: ['http', 'https', 'mailto'],
+      img: ['data'],
     },
     allowProtocolRelative: false,
     disallowedTagsMode: 'discard',
@@ -122,11 +134,22 @@ export function sanitizeEmailHtml(rawHtml: string): SanitizeHtmlResult {
       img: (tagName, attribs) => {
         const src = attribs.src?.trim() ?? '';
         const srcset = attribs.srcset?.trim() ?? '';
+        const nextAttribs: Record<string, string> = {};
+
         if (REMOTE_URL_PATTERN.test(src) || REMOTE_URL_PATTERN.test(srcset)) {
           hasRemoteContent = true;
+          // Preserve non-tracking HTTPS image URL in data-remote-src so the user can opt-in to view images
+          if (
+            /^https?:\/\//i.test(src) &&
+            !isLikelyTrackingPixel(src, attribs.width, attribs.height)
+          ) {
+            nextAttribs['data-remote-src'] = src;
+          }
+        } else if (SAFE_DATA_IMAGE_PATTERN.test(src)) {
+          // Safe inline raster image (e.g. resolved cid: attachment) — makes zero network requests
+          nextAttribs.src = src;
         }
 
-        const nextAttribs: Record<string, string> = {};
         if (attribs.alt) {
           nextAttribs.alt = attribs.alt;
         }

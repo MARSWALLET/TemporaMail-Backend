@@ -26,6 +26,39 @@ export interface ProcessMessageResult {
   readonly spamFlagged: boolean;
 }
 
+const INLINE_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp']);
+const MAX_INLINE_IMAGE_BYTES = 512 * 1024;
+
+function inlineCidImages(
+  rawHtml: string,
+  attachments: readonly { readonly cid?: string; readonly contentType?: string; readonly content?: Buffer }[],
+): string {
+  if (!rawHtml || !rawHtml.includes('cid:') || attachments.length === 0) {
+    return rawHtml;
+  }
+
+  const cidMap = new Map<string, string>();
+  for (const att of attachments) {
+    const cid = att.cid?.replace(/^<|>$/g, '').trim();
+    const mime = att.contentType?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (!cid || !INLINE_IMAGE_MIMES.has(mime) || !Buffer.isBuffer(att.content)) {
+      continue;
+    }
+    if (att.content.length === 0 || att.content.length > MAX_INLINE_IMAGE_BYTES) {
+      continue;
+    }
+    const normalizedMime = mime === 'image/jpg' ? 'image/jpeg' : mime;
+    cidMap.set(cid.toLowerCase(), `data:${normalizedMime};base64,${att.content.toString('base64')}`);
+  }
+
+  if (cidMap.size === 0) return rawHtml;
+
+  return rawHtml.replace(/src=(["'])cid:([^"']+)\1/gi, (full, quote: string, ref: string) => {
+    const dataUri = cidMap.get(ref.replace(/^<|>$/g, '').trim().toLowerCase());
+    return dataUri ? `src=${quote}${dataUri}${quote}` : full;
+  });
+}
+
 function createRejectError(message: string, responseCode: number): SmtpError {
   const err: SmtpError = new Error(message);
   err.responseCode = responseCode;
@@ -117,8 +150,9 @@ export async function processIncomingMessage(
     spamFlagged = spamResult.action === 'flag';
   }
 
-  // 3. Sanitize HTML and detect remote content
-  const sanitized = sanitizeEmailHtml(rawHtml);
+  // 3. Inline safe cid: image attachments, then sanitize HTML and detect remote content
+  const htmlWithInlineCids = inlineCidImages(rawHtml, parsed.attachments ?? []);
+  const sanitized = sanitizeEmailHtml(htmlWithInlineCids);
 
   // 4. Detect OTP codes and verification links
   const { otp, links } = extractOtpAndLinks(subject, text, rawHtml || null);
