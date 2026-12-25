@@ -26,6 +26,7 @@ const ALLOWED_TAGS: readonly string[] = [
   'blockquote',
   'br',
   'caption',
+  'center',
   'code',
   'col',
   'colgroup',
@@ -35,6 +36,7 @@ const ALLOWED_TAGS: readonly string[] = [
   'dl',
   'dt',
   'em',
+  'font',
   'h1',
   'h2',
   'h3',
@@ -66,6 +68,18 @@ const ALLOWED_TAGS: readonly string[] = [
   'tr',
   'u',
   'ul',
+];
+
+const SAFE_COLOR_VALUE = [
+  /^#[0-9a-f]{3,8}$/i,
+  /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i,
+  /^(?:transparent|inherit|currentcolor|white|black|gray|grey|red|green|blue|yellow|orange|purple|pink|navy|teal|silver|maroon|olive|lime|aqua|fuchsia)$/i,
+];
+const SAFE_LENGTH_VALUE = [
+  /^(?:0|auto|inherit|initial|-?\d+(?:\.\d+)?(?:px|em|rem|%|pt))(?:\s+(?:0|auto|inherit|initial|-?\d+(?:\.\d+)?(?:px|em|rem|%|pt))){0,3}$/i,
+];
+const SAFE_BORDER_VALUE = [
+  /^(?:none|0|\d+(?:\.\d+)?(?:px|pt|em)\s+(?:solid|dashed|dotted|double|none)(?:\s+(?:#[0-9a-f]{3,8}|rgba?\([^)]+\)|[a-z]+))?)$/i,
 ];
 
 const DISCARD_CONTENT_TAGS: readonly string[] = [
@@ -104,12 +118,61 @@ export function sanitizeEmailHtml(rawHtml: string): SanitizeHtmlResult {
     allowedTags: [...ALLOWED_TAGS],
     nonTextTags: [...DISCARD_CONTENT_TAGS],
     allowedAttributes: {
-      a: ['href', 'title', 'target', 'rel'],
-      img: ['src', 'data-remote-src', 'alt', 'title', 'width', 'height'],
-      td: ['colspan', 'rowspan', 'align', 'valign'],
-      th: ['colspan', 'rowspan', 'align', 'valign'],
-      table: ['align', 'width'],
-      '*': ['dir', 'lang'],
+      a: ['href', 'title', 'target', 'rel', 'style'],
+      img: ['src', 'data-remote-src', 'alt', 'title', 'width', 'height', 'align', 'border', 'style'],
+      td: ['colspan', 'rowspan', 'align', 'valign', 'width', 'height', 'bgcolor', 'style'],
+      th: ['colspan', 'rowspan', 'align', 'valign', 'width', 'height', 'bgcolor', 'style'],
+      tr: ['align', 'valign', 'bgcolor', 'style'],
+      table: ['align', 'width', 'height', 'bgcolor', 'border', 'cellpadding', 'cellspacing', 'role', 'style'],
+      font: ['color', 'face', 'size', 'style'],
+      '*': ['dir', 'lang', 'align', 'style'],
+    },
+    allowedStyles: {
+      '*': {
+        color: SAFE_COLOR_VALUE,
+        'background-color': SAFE_COLOR_VALUE,
+        background: SAFE_COLOR_VALUE,
+        'font-family': [/^[a-z0-9\s,'"-]+$/i],
+        'font-size': [/^\d+(?:\.\d+)?(?:px|em|rem|%|pt)$/i],
+        'font-weight': [/^(?:normal|bold|bolder|lighter|[1-9]00)$/i],
+        'font-style': [/^(?:normal|italic|oblique)$/i],
+        'line-height': [/^(?:normal|\d+(?:\.\d+)?(?:px|em|rem|%|pt)?)$/i],
+        'letter-spacing': [/^(?:normal|-?\d+(?:\.\d+)?(?:px|em|rem))$/i],
+        'text-align': [/^(?:left|right|center|justify|start|end)$/i],
+        'text-decoration': [/^(?:none|underline|line-through|overline)$/i],
+        'text-transform': [/^(?:none|uppercase|lowercase|capitalize)$/i],
+        'vertical-align': [/^(?:top|middle|bottom|baseline|text-top|text-bottom)$/i],
+        'white-space': [/^(?:normal|nowrap|pre|pre-wrap|pre-line)$/i],
+        margin: SAFE_LENGTH_VALUE,
+        'margin-top': SAFE_LENGTH_VALUE,
+        'margin-right': SAFE_LENGTH_VALUE,
+        'margin-bottom': SAFE_LENGTH_VALUE,
+        'margin-left': SAFE_LENGTH_VALUE,
+        padding: SAFE_LENGTH_VALUE,
+        'padding-top': SAFE_LENGTH_VALUE,
+        'padding-right': SAFE_LENGTH_VALUE,
+        'padding-bottom': SAFE_LENGTH_VALUE,
+        'padding-left': SAFE_LENGTH_VALUE,
+        border: SAFE_BORDER_VALUE,
+        'border-top': SAFE_BORDER_VALUE,
+        'border-right': SAFE_BORDER_VALUE,
+        'border-bottom': SAFE_BORDER_VALUE,
+        'border-left': SAFE_BORDER_VALUE,
+        'border-color': SAFE_COLOR_VALUE,
+        'border-width': SAFE_LENGTH_VALUE,
+        'border-style': [/^(?:none|solid|dashed|dotted|double)$/i],
+        'border-radius': SAFE_LENGTH_VALUE,
+        'border-collapse': [/^(?:collapse|separate)$/i],
+        width: SAFE_LENGTH_VALUE,
+        'max-width': SAFE_LENGTH_VALUE,
+        'min-width': SAFE_LENGTH_VALUE,
+        height: SAFE_LENGTH_VALUE,
+        'max-height': SAFE_LENGTH_VALUE,
+        'min-height': SAFE_LENGTH_VALUE,
+        display: [/^(?:block|inline|inline-block|table|table-cell|table-row|flex|none)$/i],
+        'box-sizing': [/^(?:border-box|content-box)$/i],
+        'word-break': [/^(?:normal|break-word|break-all)$/i],
+      },
     },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowedSchemesByTag: {
@@ -126,6 +189,9 @@ export function sanitizeEmailHtml(rawHtml: string): SanitizeHtmlResult {
         }
         if (attribs.title) {
           nextAttribs.title = attribs.title;
+        }
+        if (attribs.style) {
+          nextAttribs.style = attribs.style;
         }
         nextAttribs.rel = 'noopener noreferrer nofollow';
         nextAttribs.target = '_blank';
@@ -161,6 +227,12 @@ export function sanitizeEmailHtml(rawHtml: string): SanitizeHtmlResult {
         }
         if (attribs.height) {
           nextAttribs.height = attribs.height;
+        }
+        if (attribs.align) {
+          nextAttribs.align = attribs.align;
+        }
+        if (attribs.style) {
+          nextAttribs.style = attribs.style;
         }
         return { tagName, attribs: nextAttribs };
       },
