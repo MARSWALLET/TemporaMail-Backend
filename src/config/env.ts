@@ -77,7 +77,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().trim().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(''),
   GOOGLE_REDIRECT_URI: z.string().trim().optional().default(''),
-  FIREBASE_PROJECT_ID: z.string().trim().optional().default(''),
+  FIREBASE_PROJECT_ID: z.string().trim().optional().default('active-area-452016-t0'),
   TOTP_ENCRYPTION_KEY: z.string().trim().optional().default(''),
   ADMIN_IP_ALLOWLIST: z
     .string()

@@ -10,7 +10,10 @@ import Fastify, {
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { ZodError } from 'zod';
-import type { FirebaseTokenVerifier } from '../auth/firebaseAuth.js';
+import {
+  createFirebaseTokenVerifier,
+  type FirebaseTokenVerifier,
+} from '../auth/firebaseAuth.js';
 import type { GoogleOAuthClient } from '../auth/googleOAuth.js';
 import type { EnvConfig } from '../config/env.js';
 import type { Mailer } from '../mail/mailer.js';
@@ -77,6 +80,12 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
     firebaseVerifier,
     onLiveSettingsMutated,
   } = deps;
+
+  const effectiveFirebaseVerifier =
+    firebaseVerifier ??
+    (config.firebaseProjectId
+      ? createFirebaseTokenVerifier({ projectId: config.firebaseProjectId })
+      : undefined);
 
   const ownsEventHub = !providedEventHub;
   const eventHub = providedEventHub ?? new InboxEventHub(redis.duplicate(), logger);
@@ -195,7 +204,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
           mailer,
           ...(getAllowedDomains ? { getAllowedDomains } : {}),
           ...(verifyTurnstile ? { verifyTurnstile } : {}),
-          ...(firebaseVerifier ? { firebaseVerifier } : {}),
+          ...(effectiveFirebaseVerifier ? { firebaseVerifier: effectiveFirebaseVerifier } : {}),
         });
         await registerOAuthRoutes(v1, {
           config,
@@ -266,7 +275,7 @@ export async function createApiApp(deps: ApiAppDependencies): Promise<FastifyIns
           ...(blogStore ? { blogStore } : {}),
           ...(mailer ? { mailer } : {}),
           ...(config.adminIpAllowlist.length > 0 ? { ipAllowlist: config.adminIpAllowlist } : {}),
-          ...(firebaseVerifier ? { firebaseVerifier } : {}),
+          ...(effectiveFirebaseVerifier ? { firebaseVerifier: effectiveFirebaseVerifier } : {}),
           ...(onLiveSettingsMutated ? { onLiveSettingsMutated } : {}),
         });
       },
