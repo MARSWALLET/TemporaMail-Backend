@@ -193,6 +193,180 @@ Not all disposable email providers are equal. Many free services suffer from slo
 
 And whenever a signup form asks for SMS phone verification in addition to email, you can pair TemporaMail with [GlobeVerify](https://globeverify.com) to protect both your inbox and your real phone number.`,
   },
+  {
+    slug: 'temp-mail-for-chatgpt-openai-ai-tools',
+    title: 'How to Use a Temporary Email for ChatGPT, AI Tools, and SaaS Trials',
+    excerpt:
+      'Test new AI apps, image generators, and SaaS free trials safely with a disposable inbox that receives instant verification links without flooding your main email.',
+    author: 'TemporaMail Team',
+    tags: ['ai-tools', 'free-trials', 'temp-mail', 'otp'],
+    content: `## Why use a temporary email when testing AI tools
+
+Dozens of new AI writers, video generators, and coding assistants launch every week. Almost all of them require an email signup before you can run a single prompt, and many immediately add your address to daily drip campaigns. Using a disposable address lets you evaluate tools without giving away your real inbox.
+
+## Best practices for AI and SaaS trial signups
+
+- Open [TemporaMail](https://temporamail.site) and copy your instant address in one click.
+- Use our [Temp Mail for OTP](/temp-mail-for-otp) workflow so 6-digit verification codes and magic links pop up immediately.
+- If you think you may return later in the day, sign in for a free 24-hour saved inbox on your dashboard.
+- Keep your personal email reserved strictly for paid tools you decide to keep long term.
+
+## Handling phone verification on AI platforms
+
+Some AI services also request an SMS verification code to prevent bot abuse. When you want to keep your personal mobile number private as well, pair your burner inbox with a virtual number from [GlobeVerify](https://globeverify.com).`,
+  },
+  {
+    slug: 'temp-mail-for-discord-verification-guide',
+    title: 'Temp Mail for Discord: How to Verify a Testing or Alt Account Safely',
+    excerpt:
+      'Learn how to receive Discord email verification links quickly using a clean disposable inbox, and when to switch to a 24-hour saved address.',
+    author: 'TemporaMail Team',
+    tags: ['discord', 'verification', 'temp-mail', 'privacy'],
+    content: `## When a temporary email makes sense for Discord
+
+Community moderators, bot developers, and privacy-focused users often create secondary Discord accounts to test server permissions, onboarding flows, or bot commands. Using a clean disposable inbox keeps those testing accounts completely separate from your main identity.
+
+## How to verify your Discord email in seconds
+
+- Visit our dedicated [Temp Mail for Discord](/temp-mail-for/discord) page or the [TemporaMail homepage](https://temporamail.site).
+- Copy the generated address and paste it into Discord registration.
+- Watch the live inbox: the Discord confirmation email arrives in under a second over Server-Sent Events.
+- Click the extracted Open Verification Link button to confirm the account immediately.
+
+## Need to keep the inbox longer than 10 minutes?
+
+If you are building a Discord bot or testing invite flows over several hours, create a free TemporaMail account to hold saved addresses for up to 24 hours with a custom local part.`,
+  },
+  {
+    slug: 'temp-mail-for-instagram-tiktok-social-media',
+    title: 'Temporary Email for Instagram, TikTok, and Social Media Signups',
+    excerpt:
+      'Protect your personal email from social media tracking, marketing emails, and credential leaks with a fast disposable inbox built for instant OTP codes.',
+    author: 'TemporaMail Team',
+    tags: ['instagram', 'social-media', 'otp', 'privacy'],
+    content: `## Why social apps aggressively collect your email
+
+Social networks use your email address not only for login, but also to match your contact graph, link ad profiles across devices, and send re-engagement alerts. Separating casual browsing or brand-research accounts from your personal email drastically reduces your digital footprint.
+
+## Receiving social media confirmation codes smoothly
+
+- Start on [Temp Mail for Instagram](/temp-mail-for/instagram) or [TemporaMail](https://temporamail.site) for an instant inbox.
+- Enter the temporary address during signup and wait a few seconds with the tab open.
+- TemporaMail automatically extracts the 6-digit confirmation code so you can copy it in one click.
+- Never use a disposable email for an account you intend to recover months later, because expired inboxes are permanently wiped for your privacy.
+
+## Pairing with SMS verification
+
+If Instagram or TikTok also prompts for a phone number check, you can protect your real SIM number using a dedicated virtual number on [GlobeVerify](https://globeverify.com).`,
+  },
+  {
+    slug: 'temp-mail-vs-gmail-plus-aliasing-proton-hide-my-email',
+    title: 'Temp Mail vs Gmail Plus Addressing vs Hide My Email: Which Should You Use?',
+    excerpt:
+      'Compare true disposable email addresses against Gmail +alias tricks and forwarding aliases to choose the right privacy layer for every signup.',
+    author: 'TemporaMail Team',
+    tags: ['comparison', 'privacy', 'disposable-email', 'security'],
+    content: `## Three ways people hide their real email address
+
+Not every signup needs the same privacy tool. Understanding the difference between Gmail plus addressing, forwarding aliases, and true temporary email helps you avoid leaks while keeping important accounts recoverable.
+
+## Gmail plus addressing (name+site@gmail.com)
+
+- Easy to create on the fly with zero extra tools.
+- Weak privacy: anyone can strip "+site" to uncover your real Gmail address in one line of code.
+- All spam still lands in your primary mailbox unless you manually maintain filters.
+
+## Forwarding aliases (Hide My Email, SimpleLogin)
+
+- Great for long-term accounts like shopping, banking, or subscriptions you want to keep.
+- Requires creating and managing a paid or linked account.
+- Messages still forward into your real inbox until you manually disable the alias.
+
+## True temporary email (TemporaMail)
+
+- Best for one-time downloads, free trials, forums, public Wi-Fi, and QA testing.
+- Zero connection to your real email address and zero registration required.
+- Automatically self-destructs after [10 minutes](/10-minute-mail) or 24 hours on a free account, leaving nothing behind.`,
+  },
+  {
+    slug: 'how-to-stop-data-breach-leaks-with-disposable-email',
+    title: 'How to Stop Data Breach Leaks Using Disposable Email Isolation',
+    excerpt:
+      'Every website you register on is a future breach risk. Learn how isolating low-trust signups with disposable email prevents phishing and credential stuffing.',
+    author: 'TemporaMail Security',
+    tags: ['security', 'data-breach', 'privacy', 'anti-phishing'],
+    content: `## Why one small website breach puts your whole inbox at risk
+
+When a minor forum, contest page, or PDF download site gets breached, attackers dump the database of email addresses and sell it to spam and phishing networks. Because your primary email is tied to your bank, work, and cloud accounts, that single leak triggers years of targeted phishing.
+
+## The disposable email isolation strategy
+
+- Tier 1 (Primary email): Banking, government, healthcare, and core cloud accounts only.
+- Tier 2 (Saved 24h inbox or alias): Ongoing trials, testing accounts, and developer workflows.
+- Tier 3 (Instant [10 minute mail](/10-minute-mail)): Untrusted websites, gated downloads, coupon popups, and public Wi-Fi portals.
+
+## Built-in safety inside TemporaMail
+
+Every email delivered to TemporaMail passes through strict HTML sanitization that strips scripts, forms, and hidden tracking pixels, while dangerous executable attachments are blocked at the SMTP edge.`,
+  },
+  {
+    slug: 'temp-mail-for-public-wifi-captive-portals',
+    title: 'Why You Should Always Use a Temporary Email on Airport and Hotel Wi-Fi',
+    excerpt:
+      'Public Wi-Fi captive portals often sell guest emails to marketing brokers. Use a quick burner address to get online in seconds without lifelong spam.',
+    author: 'TemporaMail Team',
+    tags: ['public-wifi', 'travel-privacy', 'temp-mail', 'spam-protection'],
+    content: `## The hidden cost of "free" airport and cafe Wi-Fi
+
+Most airport lounges, hotels, and coffee shops require an email address on their captive portal before unlocking internet access. Buried in the terms of service is almost always a clause allowing the Wi-Fi vendor to share your email with advertising partners.
+
+## How to bypass Wi-Fi marketing lists cleanly
+
+- Before connecting, or using mobile data for five seconds, open [TemporaMail](https://temporamail.site).
+- Copy the disposable address and paste it into the hotel or airport Wi-Fi login screen.
+- If the portal sends a confirmation link to stay online beyond 15 minutes, click it directly from your live inbox.
+- Once your flight boards, the temporary inbox expires automatically and you never see a single hotel promo email again.`,
+  },
+  {
+    slug: 'temp-mail-for-developers-ci-cd-webhooks-sse',
+    title: 'Building Flake-Free CI/CD Email Tests with REST APIs and Server-Sent Events',
+    excerpt:
+      'Replace brittle sleep timers and shared test mailboxes in GitHub Actions with on-demand temporary inboxes, SSE streaming, and automatic OTP JSON extraction.',
+    author: 'TemporaMail Engineering',
+    tags: ['api', 'ci-cd', 'developers', 'sse', 'qa-testing'],
+    content: `## Why sleep(10000) ruins automated email tests
+
+Polling a shared IMAP inbox with arbitrary sleep delays makes E2E signup tests slow and unreliable. Parallel CI workers collide on the same mailbox, pick up each other's verification codes, and fail randomly right before a release.
+
+## The event-driven disposable inbox pattern
+
+With the [TemporaMail Disposable Email API](/disposable-email-api), every test case allocates its own isolated inbox in a single POST call and listens for incoming mail in real time.
+
+- Allocate an isolated address with POST /api/v1/inbox (automatically saved to your dashboard unless you pass saveToDashboard: false).
+- Trigger your application signup or password-reset flow against that fresh address.
+- Stream the arrival via SSE at /api/v1/inbox/:address/stream or fetch the parsed JSON message immediately.
+- Read the pre-extracted otp field and links array without writing fragile HTML regexes.
+
+Explore full curl, Node.js, and Python examples on our [Developer API page](/developers).`,
+  },
+  {
+    slug: 'disposable-email-for-shopping-coupons-promo-codes',
+    title: 'How to Claim First-Order Discount Codes Without Getting Flooded by Promo Spam',
+    excerpt:
+      'Want the 15% welcome coupon popup without signing up for 200 marketing emails a year? Use a disposable inbox to grab promo codes cleanly.',
+    author: 'TemporaMail Team',
+    tags: ['shopping', 'coupons', 'spam-protection', 'temp-mail'],
+    content: `## The welcome-coupon spam trap
+
+Nearly every online store greets visitors with a popup offering 10% or 15% off your first order in exchange for your email address. Even after you click unsubscribe, many retail brands share customer lists across sibling stores and seasonal campaigns.
+
+## How to get the coupon code and keep your inbox clean
+
+- Open [TemporaMail](https://temporamail.site) in a second tab and copy your temporary email.
+- Enter the temporary address into the store's discount popup.
+- Copy the promo code the moment the welcome email arrives in your live inbox.
+- At actual checkout, use your real email (or a dedicated shopping alias) so you still receive your order receipt, shipping tracking, and warranty emails safely.`,
+  },
 ];
 
 async function main(): Promise<void> {
