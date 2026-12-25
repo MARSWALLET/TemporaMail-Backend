@@ -55,6 +55,7 @@ const createInboxBodySchema = z
     domain: z.string().trim().toLowerCase().min(1).max(253).optional(),
     ttlMinutes: z.number().int().min(1).optional(),
     turnstileToken: z.string().trim().min(1).optional(),
+    saveToDashboard: z.boolean().optional(),
   })
   .optional()
   .default({});
@@ -183,10 +184,40 @@ export async function registerV1Routes(
         ip: request.ip,
       });
 
+      // Default: save API-key-generated inboxes to the owner's dashboard unless saveToDashboard === false
+      let savedToDashboard = false;
+      let dashboardInboxId: string | undefined;
+      if (apiKeyCtx && accountInboxStore && body.saveToDashboard !== false) {
+        try {
+          const existing = await accountInboxStore.listUserInboxes(apiKeyCtx.key.userId);
+          if (existing.length < apiKeyCtx.entitlements.maxActiveAddresses) {
+            const saved = await accountInboxStore.createUserInbox({
+              userId: apiKeyCtx.key.userId,
+              address: created.address,
+              customName: false,
+              expiresAt: new Date(created.expiresAt),
+            });
+            savedToDashboard = true;
+            dashboardInboxId = saved.id;
+          }
+        } catch (err) {
+          logger?.warn(
+            { err, address: created.address, userId: apiKeyCtx.key.userId },
+            'Could not mirror API-created inbox to dashboard; continuing with Redis inbox',
+          );
+        }
+      }
+
       return reply.status(201).send({
         address: created.address,
         ownerToken: created.ownerToken,
         expiresAt: new Date(created.expiresAt).toISOString(),
+        ...(apiKeyCtx
+          ? {
+              savedToDashboard,
+              ...(dashboardInboxId ? { inboxId: dashboardInboxId } : {}),
+            }
+          : {}),
       });
     },
   );
