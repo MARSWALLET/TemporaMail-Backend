@@ -54,7 +54,7 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter((origin) => origin.length > 0),
     ),
-  API_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(120),
+  API_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(500),
   INBOX_CREATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(10),
   TURNSTILE_SECRET: z.string().trim().optional().default(''),
   ADMIN_API_KEY: z.string().trim().optional().default(''),
